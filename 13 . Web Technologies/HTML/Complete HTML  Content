@@ -1,0 +1,3027 @@
+# 00. Welcome to Learn HTML!
+
+> **This HTML course for web developers provides a solid overview for developers, from novice to expert level HTML.**
+>
+> HyperText Markup Language, or **HTML**, is the backbone of the web, providing the content, as well as the structure of that content, that you see displayed in your web browser.
+
+---
+
+## Table of Contents
+
+- [The Three Layers of the Web](#the-three-layers-of-the-web)
+- [Core Concepts & Modern Standards](#core-concepts--modern-standards)
+- [About This Course](#about-this-course)
+- [Course Curriculum (Complete Order)](#course-curriculum-complete-order)
+
+---
+
+## The Three Layers of the Web
+
+Unless you're reading a PDF or a printed version of a page, web content is made up of HTML elements and text. Everything on the web is built on three foundational layers:
+
+```text
++-------------------------------------------------------------------+
+
+|  3. BEHAVIOR LAYER  ──► JavaScript (JS)                           |
+|     • Manipulates objects within the DOM                          |
+|     • Adds interactivity (JS frameworks ultimately output HTML)   |
++-------------------------------------------------------------------+
+
+|  2. PRESENTATION LAYER ──► Cascading Style Sheets (CSS)           |
+|     • Controls visual look, feel, layout, and styling             |
++-------------------------------------------------------------------+
+
+|  1. CONTENT & STRUCTURE LAYER ──► HTML (Backbone of the Web)      |
+|     • Provides raw content and structural semantics               |
+|     • HTML elements form the nodes of the Document Object Model   |
++-------------------------------------------------------------------+
+```
+
+---
+
+## Core Concepts & Modern Standards
+
+* **HTML as the DOM Foundation:** HTML elements are the nodes that make up the **Document Object Model (DOM)**.
+* **Frameworks Still Output HTML:** Sites built with JavaScript frameworks are really just manipulating HTML under the hood.
+* **Why Modern Standards Matter:** Writing clean, standards-compliant HTML ensures that:
+  1. **Scripts** can easily parse and manipulate the document.
+  2. **Assistive technologies** (such as screen readers) can accurately understand and navigate the content.
+
+---
+
+## About This Course
+
+* **Who it's for:**
+  * **Beginners:** Learn how to build structurally sound content from scratch.
+  * **Experienced Developers:** Fill in subtle gaps in HTML knowledge you may not have realized existed.
+* **Hands-On Project:** Throughout the course, we build the structure for **MachineLearningWorkshop.com** *(no machines were harmed in the creation of this series)*.
+* **How Each Module is Structured:**
+  * Brief explanations and practical code examples (designed as an overview rather than an exhaustive specification).
+  * Links to authoritative references such as **MDN**, **WHATWG specifications**, and **web.dev** articles.
+  * **Accessibility best practices** and common pitfalls integrated into every section.
+  * A short **Check Your Understanding** assessment at the end of each section.
+
+---
+
+## Course Curriculum (Complete Order)
+
+1. **01. Overview of HTML**
+   * A brief introduction to the key concepts in HTML.
+2. **02. Document structure**
+   * Learn how to structure your HTML documents with a solid foundation.
+3. **03. Metadata**
+   * How to use meta tags to provide information about your documents.
+4. **04. Semantic HTML**
+   * Using the correct HTML elements to describe your document content.
+5. **05. Headings and sections**
+   * How to correctly use sectioning elements to give meaning to your content.
+6. **06. Attributes**
+   * Learn about the different global attributes along with attributes specific to particular HTML elements.
+7. **07. Text basics**
+   * How to format text using HTML.
+8. **08. Links**
+   * Everything you need to know about links.
+9. **09. Lists**
+   * Lists and other ways of grouping your content.
+10. **10. Navigation**
+    * Navigation is a key element of any site or application, and it starts with HTML.
+11. **11. Tables**
+    * Understanding how to use tables to mark up tabular data.
+12. **12. Forms**
+    * An overview of forms in HTML.
+13. **13. Images**
+    * An overview of images in HTML.
+14. **14. Audio and Video**
+    * Discover how to work with HTML media such as audio and video.
+15. **15. Template, slot, and shadow**
+    * An explanation of `<template>`, `<slot>`, and Shadow DOM.
+16. **16. HTML APIs**
+    * Learn how HTML information can be exposed and manipulated using JavaScript.
+17. **17. Focus**
+    * How to manage focus order in your HTML documents.
+18. **18. Other inline text elements**
+    * An introduction to the range of elements used to mark up text.
+19. **19. Details and summary**
+    * Discover how the very useful `<details>` and `<summary>` elements work, and where to use them.
+20. **20. Dialog**
+    * The `<dialog>` element is a useful element for representing any kind of dialog in HTML; find out how it works.
+21. **21. Conclusion and next steps**
+    * Wrapping up with some further resources.
+
+
+
+
+# 01. Overview of HTML
+
+> **HyperText Markup Language (HTML)** is the standard markup language for describing the structure of documents displayed on the web. HTML consists of a series of elements and attributes used to mark up all the components of a document to structure it in a meaningful way.
+>
+> HTML documents are basically a **tree of nodes**, including **element nodes** and **text nodes**. HTML elements provide the semantics and formatting for documents (paragraphs, lists, tables, embedded images, and form controls). Each element may have multiple attributes specified. Many elements contain content (other elements and text), while other elements are empty, with only the tag and attributes defining their function.
+
+---
+
+## Table of Contents
+
+- [Element Categories](#element-categories)
+- [Elements vs. Tags](#elements-vs-tags)
+  - [Anatomy of an HTML Element](#anatomy-of-an-html-element)
+  - [Proper Nesting & Closing Tags](#proper-nesting--closing-tags)
+  - [Implied Elements & Forgiving Parsing](#implied-elements--forgiving-parsing)
+- [Element Types: Non-Replaced vs. Replaced vs. Void](#element-types-non-replaced-vs-replaced-vs-void)
+  - [Non-Replaced Elements](#non-replaced-elements)
+  - [Replaced Elements](#replaced-elements)
+  - [Void Elements](#void-elements)
+  - [Comparison Matrix: Replaced vs. Void](#comparison-matrix-replaced-vs-void)
+- [Attributes](#attributes)
+  - [Anatomy of an Opening Tag with Attributes](#anatomy-of-an-opening-tag-with-attributes)
+  - [Attribute Scope & Types (Global, Specific, Boolean)](#attribute-scope--types-global-specific-boolean)
+  - [Quoting, Spacing, Case Sensitivity & XHTML Style](#quoting-spacing-case-sensitivity--xhtml-style)
+- [Appearance of Elements (User-Agent Styles vs. Semantics)](#appearance-of-elements-user-agent-styles-vs-semantics)
+- [Elements, Attributes, and JavaScript (DOM Interfaces)](#elements-attributes-and-javascript-dom-interfaces)
+- [Check Your Understanding](#check-your-understanding)
+
+---
+
+## Element Categories
+
+HTML elements fall into several distinct categories covered throughout this course:
+* Metadata
+* Sectioning
+* Text
+* Inline semantic
+* Form
+* Interactive
+* Media
+* Component
+* Scripting
+
+---
+
+## Elements vs. Tags
+
+HTML consists of elements used to enclose, or wrap, different parts of content so it appears or acts in a certain way. Elements are delineated by **tags**, written using angle brackets (`<` and `>`).
+
+* **Tag Name:** The text inside the angle brackets (e.g., `h1`).
+* **Tag:** Includes the angle brackets:
+  * **Opening tag:** `<h1>`
+  * **Closing tag:** `</h1>` (same tag name preceded by a forward slash `/`).
+* **Element:** The **entire unit**—the opening tag, closing tag, and everything in between (including text and nested child elements).
+
+### Anatomy of an HTML Element
+
+```text
+<h1 class="title">Machine Learning Workshop</h1>
+│                 │                         │
+│                 └──────── Content ────────┘
+│                                           │
+├── Opening Tag                 Closing Tag ┤
+│                                           │
+└───────────────── Element ─────────────────┘
+```
+
+> **Note:** Browsers do **not** display HTML tags visually—they use tags to parse and interpret the structure and meaning of the page content.
+
+---
+
+### Proper Nesting & Closing Tags
+
+Elements can be nested inside one another. When nesting elements, **tags must be closed in the reverse order in which they were opened** (Last-In, First-Out).
+
+```html
+<p>This paragraph has some
+  <strong><em>strongly emphasized</em></strong>
+  content</p>
+```
+
+```text
+<p>                                  <-- 1. Opened first
+  <strong>                           <-- 2. Opened second
+    <em>strongly emphasized</em>     <-- 3. Opened third, closed first
+  </strong>                          <-- 4. Closed second
+</p>                                 <-- 5. Closed last
+```
+
+---
+
+### Implied Elements & Forgiving Parsing
+
+HTML parsing is extremely forgiving, but relying on browser recovery can cause serious layout and rendering bugs:
+
+1. **Omissible Closing Tags:**
+   * The HTML specification defines for every element whether its closing tag is mandatory or omissible (`"Neither tag is omissible"` means both opening and closing tags are required).
+   * For example, `</li>` closing tags are technically optional because the browser implies them when the next `<li>` or `</ul>` starts:
+
+```html
+<ul>
+  <li>Blendan Smooth
+  <li>Hoover Sukhdeep
+  <li>Toasty McToastface
+</ul>
+```
+
+   * **Best Practice:** Even when a closing tag is optional, **always close your tags**.
+   * **What happens when closing tags are omitted:**
+     * Omitting `</ul>`: If the next tag closes the parent container, you might get lucky. If the next tag is an `<h1>`, the browser treats that heading as part of the list (inheriting list indentation and styles).
+     * Omitting `<em>` or `<strong>`: Subsequent text becomes unintentionally italicized or bolded.
+     * **Critical Breakage:** Forgetting to close **`<script>`**, **`<style>`**, **`<template>`**, **`<textarea>`**, or **`<title>`** breaks all subsequent content on the page (e.g., rendering your entire site as raw text inside a `200x300` `<textarea>` or hiding the entire page inside an unclosed `<style>` block).
+
+2. **Implied Elements:**
+   * Browsers automatically insert certain structural elements into the DOM even if their tags are missing from your source code—for example, wrapping page content in `<body></body>` and table rows (`<tr>`) inside `<tbody></tbody>`.
+   * Always write these tags explicitly for clarity and maintainability.
+
+---
+
+## Element Types: Non-Replaced vs. Replaced vs. Void
+
+### Non-Replaced Elements
+* Have an opening tag and a (sometimes optional) closing tag that surround content.
+* Can contain text and other nested elements.
+* Examples: `<p>`, `<h1>`, `<ul>`, `<li>`, `<a>`, `<strong>`, `<em>`.
+
+### Replaced Elements
+* Replaced by an external object or browser UI widget—such as a form control or a raster/vector image file.
+* Come with a browser-defined default appearance and **limited CSS styling**:
+  * **UI widgets (`<input>`):** Most browsers allow only limited styling of widgets and related pseudo-elements.
+  * **Raster images (`<img>`):** `height`, `width`, clipping, and CSS filters work easily, but internal appearance cannot be styled.
+  * **Scalable Vector Graphics (`<svg>`):** XML-based, infinitely scalable (unless embedding raster images), and fully styleable (depending on how the SVG is embedded).
+
+```html
+<input type="range">
+<img src="switch.svg" alt="light switch">
+```
+
+### Void Elements
+* Self-closing elements represented by **only one tag**—there is **no closing tag** for a void element.
+* **Cannot** contain text content or nested child elements.
+* Optionally, you can include a trailing slash (`<img ... />`), an "old-school" (XHTML-style) convention that indicates the element is self-closing.
+* **Common Void Elements:** `<br>`, `<col>`, `<embed>`, `<hr>`, `<img>`, `<input>`, `<link>`, `<meta>`, `<source>`, `<track>`, `<wbr>`, `<base>`, `<param>`.
+
+```html
+<!-- Void elements with optional self-closing slash -->
+<input type="range"/>
+<img src="switch.svg" alt="light switch"/>
+```
+
+### Comparison Matrix: Replaced vs. Void
+
+Replaced elements and void elements overlap heavily, **but they are not identical**:
+
+| Category | Replaced Element? | Void Element? | Has Closing Tag? | Examples & Purpose |
+| :--- | :---: | :---: | :---: | :--- |
+| **Replaced + Void** | Yes | Yes | No | `<img>`, `<input>`, `<embed>` (renders an object/widget with no inner HTML) |
+| **Replaced, NOT Void** | Yes | No | **Yes** | `<video>`, `<picture>`, `<object>`, `<iframe>` (replaced by media/frame, but can hold fallback text or `<source>` elements inside) |
+| **Void, NOT Replaced** | No | Yes | No | `<meta>`, `<link>`, `<base>`, `<param>`, `<br>`, `<hr>`, `<wbr>` (renders no external object; provides metadata/information via attributes) |
+| **Non-Replaced, NOT Void** | No | No | Yes | `<p>`, `<h1>`, `<div>`, `<span>`, `<ul>` (standard content containers) |
+
+---
+
+## Attributes
+
+Attributes are space-separated name/value pairs placed **only inside the opening tag** that provide extra information, behavior, linkages, and functionality for an element. They are invisible in the rendered text content, but govern how the element behaves for both sighted users and non-sighted tools (assistive technologies and search engines).
+
+### Anatomy of an Opening Tag with Attributes
+
+```text
+<a href="#register" target="_self">Registration</a>
+ │  │     │          │       │
+ │  │     │          │       └── Attribute Value 2
+ │  │     │          └────────── Attribute Name 2
+ │  │     └───────────────────── Attribute Value 1
+ │  └─────────────────────────── Attribute Name 1
+ └────────────────────────────── Element Type
+```
+
+* In this example, `href="#register"` and `target="_self"` turn `"Registration"` into an internal anchor link that scrolls to the element with `id="register"` in the current browser tab when clicked, tapped, or activated via keyboard.
+
+---
+
+### Attribute Scope & Types (Global, Specific, Boolean)
+
+1. **Attribute Scope:**
+   * **Global attributes:** Can be used on **any** HTML element's opening tag (e.g., `id`, `class`, `lang`, `title`, `hidden`).
+   * **Multi-element attributes:** Apply to several elements, but not all (e.g., `href`, `src`, `disabled`).
+   * **Element-specific attributes:** Relevant only to a single element (e.g., `ismap` on `<img>`).
+
+2. **Boolean Attributes:**
+   * Represent `true` or `false` states.
+Use code with caution.
+• When present on an element, its value is true (whether written alone as ismap, ismap="", or ismap="ismap"). To set it to false, omit the attribute completely.
+```html
+```
+
+Quoting, Spacing, Case Sensitivity & XHTML Style
+
+• Quoting Attribute Values:
+	• Quotes are not strictly required by HTML parsers for simple single-word values, but are mandatory whenever a value contains spaces or special characters.
+	• Recommendation: Always wrap attribute values in quotes ("...") and separate attributes with spaces for safety and readability.
+• Case Sensitivity:
+	• HTML tag names and attribute names are case-insensitive (<IMG SRC="..."> works the same as <img src="...">).
+	• Attribute values defined as specification keywords are case-insensitive.
+	• User-defined strings—including id and class values—are case-sensitive (and remain case-sensitive in CSS attribute selectors and JavaScript).
+• "XHTML-Style Markup" Convention:
+	• Writing all element names and attribute names in lowercase, quoting all attribute values, and adding a trailing slash (/>) to void elements. Recommended for clean, readable code.
+
+Appearance of Elements (User-Agent Styles vs. Semantics)
+
+• Every browser applies a default user-agent stylesheet (either an actual stylesheet or simulated in code) that sets the baseline visual look of HTML elements. Because specifications give browsers leeway, minor default styling differences exist across browsers.
+• Semantics over Styling: Always choose HTML elements based on the semantic meaning (role) of the content, not how they look by default:
+	• Assistive technologies (screen readers) and search engines rely on element semantics to understand page hierarchy and importance.
+	• Visual appearance belongs to CSS and can always be customized.
+html <h1>This header has both <strong>strong</strong> and <em>emphasized</em> content</h1> 
+
+Elements, Attributes, and JavaScript (DOM Interfaces)
+
+When a browser parses an HTML document, it builds the Document Object Model (DOM)—an in-memory tree of JavaScript objects called nodes:
+• Element nodes: Created for every HTML element.
+• Text nodes: Created for every section of text.
+```text
+DOM Interface Inheritance Chain (Example):
+EventTarget
+└── Node
+└── Element
+└── HTMLElement          <-- Global attributes (id, class, lang), input/pointer/animation events
+├── HTMLAnchorElement   <-- Anchor-specific properties/methods (href, target, hash)
+├── HTMLImageElement    <-- Image-specific properties/methods (src, alt, naturalWidth)
+└── HTMLInputElement    <-- Input-specific properties/methods (type, value, checked)
+```
+• HTMLElement interface: Represents a generic HTML element and exposes all global attributes as well as input, pointer, transition, and animation events.
+• Element sub-type interfaces: Every specific HTML element inherits from HTMLElement (e.g., HTMLAnchorElement, HTMLImageElement) with its own constructor, element-specific properties, and methods.
+
+Check Your Understanding
+
+
+Question 1
+
+HTML elements are used for styling.
+• False (HTML is for structure and semantics; CSS is for styling.)
+• True
+
+Question 2
+
+Select the replaced elements.
+• <img>
+• <p>
+• <input>
+• <ul>
+
+Question 3
+
+Select all of the true statements.
+• Attribute values containing a space or special characters must be contained within quotes.
+• Attributes describe the styling of HTML elements.
+• Attributes are added to the opening tag of an element.
+• HTML is case sensitive.
+
+
+
+# 02. Document Structure
+
+> HTML documents include a document type declaration and the `<html>` root element. Nested in the `<html>` element are the document head and document body. While the head of the document isn't visible outside of the code, it's vital for a site to function. It contains all the meta information, including information for search engines and social media results, icons for the browser tab and mobile home screen shortcut, and the behavior and presentation of your content.
+>
+> To create the **MachineLearningWorkshop.com (MLW)** site, start by including the components that should be considered essential for every web page: the type of document, the content's human language, the character set, and the title or name of the site or application.
+
+---
+
+## Table of Contents
+
+- [Document Tree Diagram](#document-tree-diagram)
+- [Add to Every HTML Document](#add-to-every-html-document)
+  - [`<!DOCTYPE html>`](#doctype-html)
+  - [`<html>`](#html)
+  - [Content Language (`lang`)](#content-language-lang)
+  - [`<head>` and `<body>`](#head-and-body)
+- [Required Components Inside the `<head>`](#required-components-inside-the-head)
+  - [Character Encoding (`charset`)](#character-encoding-charset)
+  - [Document Title (`<title>`)](#document-title-title)
+  - [Viewport Metadata](#viewport-metadata)
+- [Other `<head>` Content](#other-head-content)
+  - [CSS (`<link>`, `<style>`, `style` attribute)](#css-link-style-style-attribute)
+  - [Other Uses of the `<link>` Element](#other-uses-of-the-link-element)
+    - [Favicon](#favicon)
+    - [Alternate Versions of the Site](#alternate-versions-of-the-site)
+    - [Canonical](#canonical)
+  - [Scripts (`<script>`, `defer`, `async`)](#scripts-script-defer-async)
+  - [Base (`<base>`)](#base-base)
+  - [HTML Comments](#html-comments)
+- [Full Document Outline So Far](#full-document-outline-so-far)
+- [Check Your Understanding](#check-your-understanding)
+
+---
+
+## Document Tree Diagram
+
+```text
+<!DOCTYPE html>                       <-- Preamble (Enables Standards Mode)
+└── <html lang="en">                  <-- Root Element (Parent of <head> & <body>)
+    ├── <head>                        <-- Document Metadata (Hidden from viewport)
+    │   ├── <meta charset="utf-8" />  <-- MUST be first (Character encoding)
+    │   ├── <title>...</title>        <-- Page title (Tab, History, Search, Social)
+    │   ├── <meta name="viewport">    <-- Responsive layout & zoom behavior
+    │   ├── <link rel="stylesheet">   <-- External CSS (Preferred, cacheable)
+    │   ├── <style>...</style>        <-- Internal CSS / @import / :root variables
+    │   ├── <link rel="icon">         <-- Favicon / Apple Touch / Safari Mask Icon
+    │   ├── <link rel="alternate">    <-- Translations (hreflang), RSS, PDF
+    │   ├── <link rel="canonical">    <-- Authoritative source URL for SEO
+    │   └── <base>                    <-- Default base href & target (Max 1 per doc)
+    └── <body>                        <-- Visible Page Content
+        └── <script defer src="...">  <-- Scripts placed at bottom for performance
+```
+
+---
+
+## Add to Every HTML Document
+
+There are several elements that are essential for every web page. Browsers render content if these elements are missing, **but you should always include them**.
+
+### `<!DOCTYPE html>`
+* The first thing in any HTML document is the **preamble**: `<!DOCTYPE html>`.
+* Although it looks like an HTML element, it is actually a special node called a **doctype**.
+* **Purpose:** Tells the browser to use **standards mode**.
+* When omitted, browsers use a different legacy rendering mode known as **quirks mode**.
+
+```text
+With <!DOCTYPE html>     ──► Browser uses Standards Mode (Modern spec-compliant layout)
+Without <!DOCTYPE html>  ──► Browser uses Quirks Mode    (Legacy non-standard layout)
+```
+
+---
+
+### `<html>`
+* The `<html>` element is the **root element** for an HTML document.
+* It is the parent of `<head>` and `<body>`, containing everything in the HTML document other than the doctype.
+* If omitted, the language is implied, **but you should include it** to declare the document's language.
+
+---
+
+### Content Language (`lang`)
+* The `lang` attribute in the `<html>` tag defines the document's main human language.
+* **Format:** An **ISO language code** followed by an optional region:
+  * `en-US` (English in the United States)
+  * `fr-CA` (French in Canada)
+  * `fr-BF` (French in Burkina Faso)
+* **Why it matters:** Helps screen readers, search engines, and translation services identify the document language.
+* **Inline Exceptions:** You can use the `lang` attribute on other tags within `<body>` to identify exceptions to the document's primary language. Like its use in the head, `lang` within the body has no visual effect—it adds semantics so assistive technologies and automated services can identify the language of specific content.
+* **CSS Targeting:** The `lang` attribute can be targeted directly in CSS using attribute selectors (`[lang|="fr"]`) and the `:lang()` pseudo-class (`:lang(fr)`):
+
+```html
+<span lang="fr-fr">Ceci n'est pas une pipe.</span>
+```
+
+```css
+/* Matches lang="fr" or lang="fr-*" (hyphen-separated prefix) */
+[lang|="fr"] {
+  font-style: italic;
+}
+
+/* Matches any element determined to be in French */
+:lang(fr) {
+  font-style: italic;
+}
+```
+
+---
+
+### `<head>` and `<body>`
+Nested between the opening and closing `<html>` tags are two direct children:
+1. **`<head>`**: Contains metadata for a site or application (invisible outside the source code).
+2. **`<body>`**: Contains visible content displayed in the browser.
+
+```html
+<!DOCTYPE html>
+<html lang="en-US">
+  <head>
+  </head>
+  <body>
+  </body>
+</html>
+```
+
+---
+
+## Required Components Inside the `<head>`
+
+The document metadata—including document title, character set, viewport settings, description, base URL, stylesheet links, and icons—is found inside `<head>`. While you may not need all these features, **always include character set, title, and viewport settings**.
+
+### Character Encoding (`charset`)
+* Must be the **very first element** in `<head>`—placed **before `<title>`** to ensure the browser can render the characters in the title and all characters in the rest of the document.
+* The default encoding in most browsers is `windows-1252`, depending on the locale.
+* Always use **`UTF-8`** (case-insensitive), which enables **1- to 4-byte encoding** of all characters (including emojis).
+* Character encoding is inherited into everything in the document, even `<style>`, `<script>`, class names, and the Selector API.
+
+```html
+<meta charset="utf-8" />
+```
+
+> **Caution:** We recommend **against** including emojis in your `<title>` or class names. Emojis are inaccessible copy for screen readers and assistive technologies.
+
+---
+
+### Document Title (`<title>`)
+* Every page—your home page and all additional pages—should have a **unique title**.
+* The text between `<title>` and `</title>` is displayed in:
+  * The browser tab
+  * The list of open windows
+  * Browser history
+  * Search results
+  * Social media cards (unless redefined with `<meta>` tags)
+
+```html
+<title>Machine Learning Workshop</title>
+```
+
+---
+
+### Viewport Metadata
+* Essential for **site responsiveness**, ensuring content renders well regardless of viewport width.
+* Exists since 2007 and was recently documented in a specification.
+* Controls viewport size and scale, preventing content from shrinking to fit smaller screens.
+* **Accessibility Audit:** Viewport is part of the **Lighthouse accessibility audit**—your site will pass if it is scalable and has no maximum size set (do not disable user zoom).
+
+```html
+<!-- Minimal responsive viewport (zoom & scalability default to accessible values) -->
+<meta name="viewport" content="width=device-width" />
+
+<!-- Explicit initial scale and user scalability -->
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=1" />
+```
+
+#### Basic Outline at This Stage
+```html
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Machine Learning Workshop</title>
+    <meta name="viewport" content="width=device-width" />
+  </head>
+  <body>
+
+  </body>
+</html>
+```
+
+---
+
+## Other `<head>` Content
+
+### CSS (`<link>`, `<style>`, `style` attribute)
+
+There are **three ways** to include CSS in an HTML document:
+
+#### 1. External Stylesheet via `<link>` (Preferred)
+* Links an external `.css` file using `rel="stylesheet"`.
+* **Why it's preferred:** Good for both developer experience (maintain CSS in one spot) and site performance (browsers cache the external file so it does not have to be downloaded again on every page navigation).
+* `type="text/css"` is optional and not required.
+* **Important:** If you omit the `rel` attribute, your CSS will **not** be linked.
+
+```html
+<link rel="stylesheet" href="styles.css" />
+```
+
+#### 2. Internal Styles via `<style>`
+* Embeds CSS directly inside `<head>` within `<style>` and `</style>` tags.
+* If you want external stylesheet styles to sit within a **CSS cascade layer** without having access to edit the CSS file, use `@import` inside `<style>`:
+  * **Rule:** `@import` statements **must be the very first statements** in your `<style>` or linked stylesheet, outside of the character set declaration.
+* Commonly used in `<head>` to declare **CSS custom properties** (`:root` variables).
+
+```html
+<style>
+  @import "styles.css" layer(firstLayer);
+</style>
+
+<style>
+  :root {
+    --theme-color: #226DAA;
+  }
+</style>
+```
+
+Use code with caution.
+
+3. Inline style Attribute
+
+• Rarely used inside <head> because user-agent stylesheets hide <head> (display: none) by default.
+• Live CSS Editor Trick (Without JavaScript): You can make <head> visible with display: block, hide everything else inside <head>, and make a <style> block visible and contenteditable using an inline style attribute:
+html <style contenteditable style="display: block; font-family: monospace; white-space: pre;"> head { display: block; } head * { display: none; } :root { --theme-color: #226DAA; } </style> 
+Performance Note: Styles added with <link>, <style>, or both should go in <head> rather than <body>. Even though loading content first might seem faster, adding styles in <head> lets the browser know how to render content as it loads and prevents unnecessary repainting after initial render.
+
+Other Uses of the <link> Element
+
+The <link> element creates relationships between the HTML document and external resources (some downloaded, others informational). The relationship type is defined by rel. There are 25 available values for rel across <link>, <a>, <area>, and <form>. Meta-related links belong in <head>, while performance-related links belong in <body>.
+
+1. Favicon (rel="icon")
+
+• Identifies the small icon shown in the browser tab (usually to the left of the title), which stays visible even when tabs shrink.
+• Fallback behavior: If no favicon is declared, the browser looks for favicon.ico in the website's root folder.
+• sizes attribute: Accepts any (for scalable icons) or a space-separated list of square widthXheight values (16, 32, 48, or larger in that geometric sequence; omit px; X is case-insensitive).
+```html
+```
+• apple-touch-icon: Applied on iOS devices only when the user adds a site to their home screen (you can specify multiple sizes for different devices).
+• mask-icon: Used in desktop macOS Safari only when the user pins a tab; must be a monochrome SVG, filled using the color attribute.
+• UX Tip: Keep a consistent icon across pages (or consistent color schemes across sub-applications, like Google's apps) so users immediately recognize open tabs.
+
+2. Alternate Versions of the Site (rel="alternate")
+
+• Identifies translations or alternate representations of the site:
+	• Translations: Requires the hreflang attribute.
+	• RSS/Atom Feeds: Uses type="application/rss+xml" or type="application/atom+xml".
+	• Alternate Formats (e.g., PDF): Uses type="application/x-pdf".
+	• Alternate Stylesheets: Uses rel="alternate stylesheet" and requires a title attribute naming that alternate style.
+```html
+```
+
+3. Canonical (rel="canonical")
+
+• Identifies the preferred, authoritative URL for search engines when multiple translations or versions exist.
+• Include it on the home page, all translated pages, and when cross-posting/syndicating content to credit the original source.
+```html
+```
+
+Scripts (<script>, defer, async)
+
+• Includes scripts in the document. The default type is JavaScript (use type="module" for a JavaScript module, or specify a MIME type; only JavaScript and JavaScript modules are parsed and executed).
+• Can encapsulate inline code or download an external file via src.
+• Why scripts are typically placed at the bottom of <body> instead of <head>:
+	1. Element Existence: Ensures DOM elements exist before scripts referencing them run (when not waiting on DOMContentLoaded).
+	2. Blocking Behavior: JavaScript is render-blocking, and the browser stops downloading all other assets while scripts download and execute.
+html <script> document.getElementById('switch').addEventListener('click', function() { document.body.classList.toggle('black'); }); </script> 
+
+Script Loading Strategies (normal vs. async vs. defer)
+
+Note: async and defer are only valid on external scripts. Module scripts loaded with <script type="module"> have defer enabled by default.
+```text
+1. Standard  (Parser-Blocking):
+HTML Parsing:  [======]                 [==============]
+JS Download:          [======]
+JS Execution:                [====]
+2.  (Async Download, Blocking Execution):
+HTML Parsing:  [============]     [====================]
+JS Download:       [======]
+JS Execution:              [====]
+3.  /  (Non-Blocking, Runs After Parse):
+HTML Parsing:  [==============================]
+JS Download:       [======]
+JS Execution:                                 [====]
+```
+html <script src="js/switch.js" defer></script> 
+
+Base (<base>)
+
+• Found only in <head>. Sets a default base URL (href) and/or default browsing context (target) for all relative links and forms.
+• target attribute values:
+	• _self (default): Opens in the same context as the current document.
+	• _blank: Opens every link in a new window/tab.
+	• _parent: Opens in the parent frame (same as _self if not inside an iframe).
+	• _top: Opens in the same browser tab, popped out of any nested <iframe> to fill the entire tab.
+html <base target="_top" href="https://machinelearningworkshop.com" /> 
+
+Important Rules & Drawbacks of <base>
+
+1. Only One Allowed: There can be only one <base> element in a document.
+2. Placement: Must come before any relative URLs are used (including script or stylesheet references).
+3. Anchor Link Side Effect: Fragment links like <a href="#ref"> are resolved with <base> into <a target="_top" href="https://machinelearningworkshop.com#ref">, triggering an HTTP request to the base URL with the fragment attached instead of scrolling locally.
+4. Most developers set target directly on individual <a> or <form> elements rather than using <base>.
+
+HTML Comments
+
+• Wrapped between <!-- and -->.
+• Not visible on the page and not parsed by the browser.
+• Can be placed anywhere on the page, except within <script> or <style> blocks (use JavaScript and CSS comments inside those blocks).
+```html
+```
+
+Full Document Outline So Far
+
+```html
+
+
+
+
+Machine Learning Workshop
+```
+
+Check Your Understanding
+
+
+Question 1
+
+How do you identify the language of the document?
+• Add the lang attribute to the <html> tag.
+• Add the <lang> element to the <head>.
+• Add the language attribute to the <html> tag.
+
+Question 2
+
+Select elements that can be included in the <head>:
+• <meta>
+• <title>
+• <p>
+
+
+# 03. Metadata
+
+> While everything in the `<head>`—including `<title>`, `<link>`, `<script>`, `<style>`, and `<base>`—is technically metadata, the **`<meta>`** tag handles metadata that cannot be represented by those other elements.
+>
+> The HTML specification defines several official `<meta>` types, and many platforms (such as search engines, browsers, and social media networks) support additional unofficial metadata protocols for SEO, social sharing cards, and mobile web app experiences.
+
+---
+
+## Table of Contents
+
+- [Taxonomy of `<meta>` Tags](#taxonomy-of-meta-tags)
+- [The Required `<meta>` Tags, Revisited](#the-required-meta-tags-revisited)
+- [Officially Defined Meta Tags](#officially-defined-meta-tags)
+  - [1. Pragma Directives (`http-equiv`)](#1-pragma-directives-http-equiv)
+    - [`refresh` (and Accessibility Warnings)](#refresh-and-accessibility-warnings)
+    - [`content-security-policy` (CSP)](#content-security-policy-csp)
+  - [2. Named Meta Tags (`name`)](#2-named-meta-tags-name)
+    - [`keywords` (Obsolete / Ignored)](#keywords-obsolete--ignored)
+    - [`description` (SEO & Bookmarks)](#description-seo--bookmarks)
+    - [`robots` (Indexing & Crawling)](#robots-indexing--crawling)
+    - [`theme-color` (Browser Chrome & Media Queries)](#theme-color-browser-chrome--media-queries)
+    - [Ordering & Duplicate Meta Rules](#ordering--duplicate-meta-rules)
+- [Social Media Metadata Protocols](#social-media-metadata-protocols)
+  - [Open Graph (`property="og:*"`)](#open-graph-propertyog)
+  - [Twitter Cards (`name="twitter:*"`)](#twitter-cards-nametwitter)
+  - [Dynamic URL Parameter Cards](#dynamic-url-parameter-cards)
+- [Other Useful Meta & PWA Information](#other-useful-meta--pwa-information)
+  - [Startup Images & Web-App Capable Tags](#startup-images--web-app-capable-tags)
+  - [Home Screen Short Names vs. Web App Manifest](#home-screen-short-names-vs-web-app-manifest)
+- [Full `<head>` Document Outline](#full-head-document-outline)
+- [Check Your Understanding](#check-your-understanding)
+
+---
+
+## Taxonomy of `<meta>` Tags
+
+All `<meta>` tags fall into three structural categories:
+
+```text
+<meta> Tag Categories
+├── 1. Document Encoding Exception
+│   └── <meta charset="utf-8" />
+│
+├── 2. Officially Defined (WHATWG HTML Spec — Require `content` attribute)
+│   ├── Pragma Directives: <meta http-equiv="..." content="..." />
+│   │   ├── content-security-policy
+│   │   ├── refresh
+│   │   └── content-language (Deprecated in favor of <html lang="...">)
+│   │
+│   └── Named Metadata:    <meta name="..." content="..." />
+│       ├── viewport
+│       ├── description
+│       ├── robots
+│       ├── theme-color (Supports `media` attribute)
+│       └── application-name
+│
+└── 3. Platform / Application-Specific (Not in WHATWG Spec)
+    ├── Open Graph Protocol: <meta property="og:*" content="..." />
+    ├── Twitter Cards:       <meta name="twitter:*" content="..." />
+    └── Apple / Mobile Web:  <meta name="apple-mobile-web-app-*" content="..." />
+```
+
+---
+
+## The Required `<meta>` Tags, Revisited
+
+### Evolution of `<meta charset="utf-8" />`
+* Originally, character encoding was written as an `http-equiv` pragma directive:
+  ```html
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+  ```
+* Because so many developers mistyped it as `<meta content="text/html" charset="utf-8" />`, browsers added direct support for the standalone `charset` attribute.
+* It is now standardized in the HTML Living Standard as:
+  ```html
+  <meta charset="utf-8" />
+  ```
+  *(where the value for HTML must be the case-insensitive string `"utf-8"`).*
+* Aside from the `charset` exception, **every other `<meta>` tag** in the WHATWG HTML specification uses either `http-equiv` or `name`, and **both require the `content` attribute**.
+
+---
+
+## Officially Defined Meta Tags
+
+### 1. Pragma Directives (`http-equiv`)
+* `http-equiv` stands for **"HTTP-equivalent"**—it replicates directives normally sent via HTTP response headers when you cannot configure server headers directly.
+* The specification defines **seven pragma directives**, though most have better modern alternatives (for example, use `<html lang="en-us">` instead of `<meta http-equiv="content-language" content="en-us" />`).
+
+#### `refresh` (and Accessibility Warnings)
+* Refreshes the page after a specified number of seconds, and can optionally redirect to another URL:
+
+```html
+<meta http-equiv="refresh" content="60; https://machinelearningworkshop.com/regTimeout" />
+```
+
+* **Usability & Accessibility Warning:** Automatically refreshing or redirecting without an explicit user action is poor UX and harms accessibility (especially for users with cognitive or visual impairments reading the page).
+* **If you must use a timed redirect:**
+  1. Give users plenty of time to read the page.
+  2. Provide a manual link so users can proceed immediately.
+  3. Include a button to **"stop the clock"** and cancel the redirect.
+
+#### `content-security-policy` (CSP)
+* The **most useful** pragma directive; defines a Content Security Policy for the document when you cannot set CSP HTTP headers on the server.
+* Specifies allowed server origins and script endpoints to guard against **Cross-Site Scripting (XSS)** attacks (using space-separated CSP directives in `content`).
+
+```html
+<meta http-equiv="content-security-policy" content="default-src https:" />
+```
+
+---
+
+### 2. Named Meta Tags (`name`)
+Named metadata pairs `name="<metadata-type>"` with a required `content="<value>"` attribute.
+
+#### `keywords` (Obsolete / Ignored)
+* Previously abused by SEO spammers stuffing comma-separated lists of unrelated words.
+* Modern search engines **completely ignore** `<meta name="keywords">`. Do not waste time or bytes including it.
+
+#### `description` (SEO & Bookmarks)
+* Provides a short, accurate summary of the page's content.
+* Displayed by **search engines** beneath the page title in search results, and used by several browsers (such as Firefox and Opera) as the default description when bookmarking a page.
+
+```html
+<meta name="description"
+  content="Register for a machine learning workshop at our school for machines who can't learn good and want to do other stuff good too" />
+```
+
+#### `robots` (Indexing & Crawling)
+* Controls whether search engine crawlers should index the page or follow its links.
+* `index, follow` is the default behavior (unless overridden by HTTP headers), so you only need to add this tag when restricting bots (e.g., `noindex, nofollow`).
+* Note: Compliance is voluntary—reputable bots obey it, though no law enforces it.
+
+```html
+<meta name="robots" content="index, follow" />
+<!-- Or to block indexing and link crawling: -->
+<!-- <meta name="robots" content="noindex, nofollow" /> -->
+```
+
+#### `theme-color` (Browser Chrome & Media Queries)
+* Suggests a color for supporting browsers and operating systems to tint the browser title bar, tab bar, or OS window chrome.
+* Especially useful for **Progressive Web Apps (PWAs)**: even if defined in a Web App Manifest, defining `theme-color` in HTML ensures the browser applies it immediately on first load before rendering finishes.
+* **Unique `media` attribute:** `theme-color` is the **only** `<meta>` tag that supports the `media` attribute (ignored on all other `<meta>` tags), allowing different theme colors for light/dark modes or screen sizes.
+
+```html
+<meta name="theme-color" content="#226DAA" />
+
+<!-- Example with media query -->
+<meta name="theme-color" content="#226DAA" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#0F2D4A" media="(prefers-color-scheme: dark)" />
+```
+
+#### Ordering & Duplicate Meta Rules
+* Except for multiple `theme-color` tags using different `media` queries, include **only one** of each `<meta>` type.
+* If you must include multiple tags to support legacy browsers, place **newer values first** and **legacy values after**, because user agents read successive rules until they find one they understand.
+
+---
+
+## Social Media Metadata Protocols
+
+If you omit social media tags, platforms fall back to `<title>` and `<meta name="description">`. Adding social protocols gives you exact control over the **clickable link preview card** (image, headline, summary, and attribution) displayed when users share your URL.
+
+### Open Graph (`property="og:*"`)
+* Used by Facebook, LinkedIn, Slack, Discord, and many other platforms.
+* Uses **`property`** instead of `name` so Open Graph keys never collide with future HTML specification `name` or `http-equiv` values.
+* **Best Practices:**
+  * `og:title`: Displayed below the image and above the description.
+  * `og:description`: Up to three sentences summarizing the post.
+  * `og:image`: Must be an **absolute URL** including the protocol (`https://` or `http://`).
+  * `og:image:alt`: **Always** provide accessible alternative text describing the social card image.
+  * `og:url`: Optional canonical URL for the shared page.
+
+```html
+<meta property="og:title" content="Machine Learning Workshop" />
+<meta property="og:description" content="School for Machines Who Can't Learn Good and Want to Do Other Stuff Good Too" />
+<meta property="og:image" content="http://www.machinelearningworkshop.com/image/all.png" />
+<meta property="og:image:alt" content="Black and white line drawing of refrigerator, french door refrigerator, range, washer, fan, microwave, vaccuum, space heater and air conditioner" />
+```
+
+---
+
+### Twitter Cards (`name="twitter:*"`)
+* Uses the standard `name` attribute, avoiding spec collisions by prefixing every key with **`twitter:`**.
+Use code with caution.
+• Lets you tailor titles, descriptions, images, author/site handles (@creator, @site), and URL tracking parameters (?src=twitter) specifically for Twitter/X.
+html <meta name="twitter:title" content="Machine Learning Workshop" /> <meta name="twitter:description" content="School for machines who can't learn good and want to do other stuff good too" /> <meta name="twitter:url" content="https://www.machinelearningworkshop.com/?src=twitter" /> <meta name="twitter:image:src" content="http://www.machinelearningworkshop.com/image/all.png" /> <meta name="twitter:image:alt" content="27 different home appliances" /> <meta name="twitter:creator" content="@estellevw" /> <meta name="twitter:site" content="@perfmattersconf" /> 
+
+Dynamic URL Parameter Cards
+
+• Servers can dynamically generate different og:* and twitter:* metadata tags for the same base page depending on URL query parameters.
+• For example, https://perfmattersconf.com?name=erica and https://perfmattersconf.com?name=melanie both point to the conference home page, yet render customized speaker cards in social media validators.
+
+Other Useful Meta & PWA Information
+
+
+Startup Images & Web-App Capable Tags
+
+When users add your site to a mobile home screen or launch it as a standalone Progressive Web App (without browser chrome/back buttons):
+1. iOS Startup Launch Images (rel="apple-touch-startup-image"):
+```html
+```
+2. Standalone Web-App Capable Flags:
+html <meta name="apple-mobile-web-app-capable" content="yes" /> <meta name="mobile-web-app-capable" content="yes" /> 
+Warning: Only include *-web-app-capable tags if your site actually functions as a standalone app (with its own navigation/back controls). Adding them to a standard website removes browser navigation chrome for users who save it to their home screen, breaking their experience.
+
+Home Screen Short Names vs. Web App Manifest
+
+• To give your app a concise label that fits beneath a mobile home screen icon, you can use meta tags:
+html <meta name="apple-mobile-web-app-title" content="MLW" /> <meta name="application-name" content="MLW" /> 
+• Cleaner Alternative — Web App Manifest (<link rel="manifest">):
+	• Instead of bloating <head> with dozens of PWA <meta> and <link> tags, define properties like "short_name": "MLW" and "theme_color" inside a single JSON manifest file (manifest.webmanifest or manifest.json) and link it once:
+```html
+```
+
+Full <head> Document Outline
+
+```html
+
+
+
+
+Machine Learning Workshop
+
+
+
+
+
+
+
+
+
+
+
+
+```
+(Note: In the course's closing snippet, <link rel="stylesheet" src="css/styles.css" /> contained a small typo—stylesheet links use href="css/styles.css" as corrected above.)
+
+Check Your Understanding
+
+
+Question 1
+
+The refresh pragma directive:
+• Redirects the visitor to another page.
+• Loads in additional content from another file.
+• Reloads the page. (Note: http-equiv="refresh" both reloads the page after N seconds and can optionally redirect to another URL when ; url is included.)
+
+Question 2
+
+Open Graph meta tags:
+• Are required for all pages.
+• Are used to create social media cards for your pages.
+• Allow you to link to charts.
+
+
+# 04. Semantic HTML
+
+> With over **100 HTML elements** and the ability to create custom elements, there are infinite ways to mark up your content. Some ways—notably **semantically**—are far better than others.
+>
+> **Semantic** means *"relating to meaning"*. Writing semantic HTML means using HTML elements to structure your content based on **each element's meaning, not its visual appearance**.
+
+---
+
+## Table of Contents
+
+- [Non-Semantic vs. Semantic Markup](#non-semantic-vs-semantic-markup)
+  - [1. Non-Semantic Version (`<div>` and `<span>` Soup)](#1-non-semantic-version-div-and-span-soup)
+  - [2. Semantic Version (`<header>`, `<nav>`, `<main>`, `<section>`, `<footer>`)](#2-semantic-version-header-nav-main-section-footer)
+- [How the Browser Builds the Accessibility Object Model (AOM)](#how-the-browser-builds-the-accessibility-object-model-aom)
+  - [Browser Parsing Pipeline Diagram](#browser-parsing-pipeline-diagram)
+  - [DOM vs. AOM Tree Comparison](#dom-vs-aom-tree-comparison)
+- [Landmark Roles & Nesting Context](#landmark-roles--nesting-context)
+- [The ARIA `role` Attribute](#the-aria-role-attribute)
+  - [Implicit Roles vs. Explicit `role` Overrides](#implicit-roles-vs-explicit-role-overrides)
+  - [Why Native `<button>` Beats `<p role="button">`](#why-native-button-beats-p-rolebutton)
+- [How to Choose the Right Semantic Element](#how-to-choose-the-right-semantic-element)
+- [Check Your Understanding](#check-your-understanding)
+
+---
+
+## Non-Semantic vs. Semantic Markup
+
+Even without knowing the actual text inside a page, semantic markup communicates the **purpose, hierarchy, and architecture** of the content—even if the content is written in a foreign language.
+
+### 1. Non-Semantic Version (`<div>` and `<span>` Soup)
+`<div>` and `<span>` are generic containers with **zero semantic value**. Looking at the code below gives no clue what the words represent:
+
+```html
+<div>
+  <span>Three words</span>
+  <div>
+    <a>one word</a>
+    <a>one word</a>
+    <a>one word</a>
+    <a>one word</a>
+  </div>
+</div>
+<div>
+  <div>
+    <div>five words</div>
+  </div>
+  <div>
+    <div>three words</div>
+    <div>forty-six words</div>
+    <div>forty-four words</div>
+  </div>
+  <div>
+    <div>seven words</div>
+    <div>sixty-eight words</div>
+    <div>forty-four words</div>
+  </div>
+</div>
+<div>
+   <span>five words</span>
+</div>
+```
+
+---
+
+### 2. Semantic Version (`<header>`, `<nav>`, `<main>`, `<section>`, `<footer>`)
+Rewriting the exact same structure with semantic elements immediately exposes the document's outline:
+* The top `<header>` is the site banner, with `<h1>` as the site name and `<nav>` as primary navigation.
+* `<main>` holds the primary page content divided into logical `<section>` blocks with headings (`<h2>`, `<h3>`) and paragraphs (`<p>`).
+* `<footer>` is the site footer (e.g., copyright statement or business address).
+
+```html
+<header>
+  <h1>Three words</h1>
+  <nav>
+    <a>one word</a>
+    <a>one word</a>
+    <a>one word</a>
+    <a>one word</a>
+  </nav>
+</header>
+<main>
+  <header>
+    <h2>five words</h2>
+  </header>
+  <section>
+    <h2>three words</h2>
+    <p>forty-six words</p>
+    <p>forty-four words</p>
+  </section>
+  <section>
+    <h3>seven words</h3>
+    <p>sixty-eight words</p>
+    <p>forty-four words</p>
+  </section>
+</main>
+<footer>
+  <p>five words</p>
+</footer>
+```
+
+---
+
+## How the Browser Builds the Accessibility Object Model (AOM)
+
+Semantic markup isn't just for human readability—it gives **automated tools** (screen readers, assistive devices, and search engines) a machine-readable map of the page.
+
+### Browser Parsing Pipeline Diagram
+
+```text
+HTML Source Code
+       │
+       ├──► DOM (Document Object Model)   ──► Tree of all HTML & text nodes
+       │
+       ├──► CSSOM (CSS Object Model)      ──► Tree of computed styles
+       │
+       └──► AOM (Accessibility Tree)      ──► Semantic version of the DOM
+                                              (Used by screen readers & assistive tech)
+```
+
+### DOM vs. AOM Tree Comparison
+
+In browser developer tools (such as Firefox's Accessibility Inspector and Chrome DevTools' Accessibility Tree):
+
+```text
+WITHOUT Semantic HTML (<div> / <span>):
+└── document
+    ├── static text ("Three words")        <-- No landmark, no heading level
+    ├── link ("one word") ...              <-- Not grouped in a navigation landmark
+    ├── static text ("five words")         <-- Flat, undifferentiated static text
+    └── static text ("five words")         <-- No footer / contentinfo landmark
+
+WITH Semantic HTML (<header>, <nav>, <main>, <footer>):
+└── document
+    ├── banner (<header>)                  <-- Top-level Landmark 1
+    │   ├── heading level 1 (<h1>)
+    │   └── navigation (<nav>)             <-- Top-level Landmark 2
+    ├── main (<main>)                      <-- Top-level Landmark 3
+    │   ├── section (<header> inside main) <-- Nested <header> is NOT a banner landmark
+    │   ├── region / section (<section>)
+    │   └── region / section (<section>)
+    └── contentinfo (<footer>)             <-- Top-level Landmark 4
+```
+
+* **Landmarks** (`banner`, `navigation`, `main`, `contentinfo`) divide the page into major structural regions so screen reader users can jump directly between sections using keyboard shortcuts.
+* HTML is **accessible by default**. A developer's job is to protect that built-in accessibility and maximize it rather than stripping it away with generic `<div>`s.
+
+---
+
+## Landmark Roles & Nesting Context
+
+Semantic elements carry **implicit ARIA roles**, and for `<header>` and `<footer>`, their role depends on **where they are nested**:
+
+| HTML Element | Context / Placement | Implicit ARIA Role | Landmark? |
+| :--- | :--- | :--- | :---: |
+| `<header>` | Top-level (direct child of `<body>`, not inside sectioning content) | `banner` (global site header) | **Yes** |
+| `<header>` | Nested inside `<main>`, `<section>`, `<article>`, `<aside>`, or `<nav>` | Generic section / `none` | No |
+| `<nav>` | Any placement | `navigation` | **Yes** |
+| `<main>` | Top-level (not nested inside `<article>`, `<aside>`, `<footer>`, `<header>`, `<nav>`) | `main` | **Yes** |
+| `<footer>` | Top-level (direct child of `<body>`, not inside sectioning content) | `contentinfo` (global site footer) | **Yes** |
+| `<footer>` | Nested inside `<main>`, `<section>`, `<article>`, `<aside>`, or `<nav>` | Generic section / `none` | No |
+
+---
+
+## The ARIA `role` Attribute
+
+* The **`role`** attribute is a **global attribute** (valid on every HTML element).
+* Unlike most attributes in this course, `role` is defined by the **WAI-ARIA specification** rather than the WHATWG HTML specification.
+* An element's role tells assistive technologies:
+  1. **What** the element is (helping users locate content quickly).
+  2. **How to interact** with it once it receives focus.
+
+### Implicit Roles vs. Explicit `role` Overrides
+
+You *can* manually attach ARIA roles to non-semantic elements to recreate semantics:
+
+```html
+<div role="banner">
+  <span role="heading" aria-level="1">Three words</span>
+  <div role="navigation">
+    <a>one word</a>
+    <a>one word</a>
+    <a>one word</a>
+    <a>one word</a>
+  </div>
+</div>
+```
+
+> **Best Practice (First Rule of ARIA):** Even though `role` can add semantics to any element, **always prefer native HTML elements that already have the implicit role you need**.
+
+---
+
+### Why Native `<button>` Beats `<p role="button">`
+
+Interactive elements (`<button>`, `<a href>`, `<input type="range">`, `<input type="checkbox">`) come with built-in roles, automatic keyboard tab order, and standard user interaction handlers.
+
+Adding `role="button"` to a `<p>` tag (`<p role="button">Click Me</p>`) **only** changes how screen readers announce it—it does **not** add behavior or styling:
+
+| Feature / Capability | Native `<button>` | `<p role="button">` (Manual Override) |
+| :--- | :---: | :---: |
+| Implicit ARIA role (`button`) | Built-in | Must add `role="button"` |
+| Keyboard focusable (`Tab` order) | Built-in | Missing (must add `tabindex="0"`) |
+| Activates on `Enter` and `Space` keys | Built-in | Missing (must write JS `keydown` listeners) |
+| Default button styling & disabled state | Built-in | Missing (must style manually with CSS) |
+| DOM API (`HTMLButtonElement` methods/props) | Built-in | Missing (inherits `HTMLParagraphElement`) |
+
+---
+
+## How to Choose the Right Semantic Element
+
+1. **Ask the right question:** *"Which element best represents the **function** of this section of markup?"*
+2. **Never pick an element for its default browser styling:** Visual appearance is the job of CSS. Select elements strictly for their **semantic meaning and functionality**.
+3. **Cleaner code & CSS:** Writing logical, semantic HTML makes CSS easier to target and removes the need to clutter your markup with explanatory comments or unnecessary wrapper classes.
+
+---
+
+## Check Your Understanding
+
+### Question 1
+**You should always add `role="button"` to a `<button>` element.**
+- [x] **False** *(A `<button>` element already has an implicit role of `button`; adding `role="button"` is redundant.)*
+- [ ] True
+
+
+
+
+
+
+# 05. Headings and Sections
+
+> When semantic elements provide a document with meaningful structure, search engines, assistive technologies, future maintainers, and new team members can immediately understand the document's outline—even without knowing what the words on the page mean.
+>
+> Choosing the right elements as you code prevents unnecessary refactoring and eliminates cluttering your HTML with closing-tag comments.
+
+---
+
+## Table of Contents
+
+- [Building the Site `<header>` (Three-Stage Evolution)](#building-the-site-header-three-stage-evolution)
+  - [Stage 1: Non-Semantic `<div>` Soup (Anti-Pattern)](#stage-1-non-semantic-div-soup-anti-pattern)
+  - [Stage 2: `<div>` with Explicit ARIA `role` Attributes](#stage-2-div-with-explicit-aria-role-attributes)
+  - [Stage 3: Pure Semantic HTML (`<header>` and `<nav>`)](#stage-3-pure-semantic-html-header-and-nav)
+- [Building the Site `<footer>` & `<address>`](#building-the-site-footer--address)
+  - [When `<footer>` Is a Landmark vs. Non-Landmark](#when-footer-is-a-landmark-vs-non-landmark)
+  - [The `<address>` Element](#the-address-element)
+- [Document Structure & The "Holy Grail" Layout](#document-structure--the-holy-grail-layout)
+  - [ASCII Layout & AOM Landmark Architecture](#ascii-layout--aom-landmark-architecture)
+  - [`<main>`](#main)
+  - [`<aside>`](#aside)
+  - [`<article>`](#article)
+  - [`<section>` (and Accessible Names)](#section-and-accessible-names)
+- [Headings: `<h1>` through `<h6>`](#headings-h1-through-h6)
+  - [Heading Hierarchy & Context Rules](#heading-hierarchy--context-rules)
+  - [History of the Document Outline Algorithm](#history-of-the-document-outline-algorithm)
+- [Outlining the `<body>` of `MachineLearningWorkshop.com`](#outlining-the-body-of-machinelearningworkshopcom)
+- [Check Your Understanding](#check-your-understanding)
+
+---
+
+## Building the Site `<header>` (Three-Stage Evolution)
+
+### Stage 1: Non-Semantic `<div>` Soup (Anti-Pattern)
+Using non-semantic `<div>` tags forces you to add `id` or `class` hooks just to target elements with CSS, plus closing comments to remember which `<div>` each `</div>` closes. `id` and `class` add **zero semantic value** for screen readers and search engines.
+
+```html
+<!-- start header -->
+<div id="pageHeader">
+  <div id="title">Machine Learning Workshop</div>
+  <!-- navigation -->
+  <div id="navigation">
+    <a href="#reg">Register</a>
+    <a href="#about">About</a>
+    <a href="#teachers">Instructors</a>
+    <a href="#feedback">Testimonials</a>
+  </div>
+  <!-- end navigation bar -->
+</div>
+<!-- end of header -->
+```
+
+---
+
+### Stage 2: `<div>` with Explicit ARIA `role` Attributes
+Adding `role` attributes fixes the Accessibility Object Model (AOM) for screen readers and allows CSS attribute selectors, **but** still requires closing-tag comments and manual ARIA attributes:
+
+```html
+<!-- start header -->
+<div role="banner">
+  <div role="heading" aria-level="1">Machine Learning Workshop</div>
+  <div role="navigation">
+    <a href="#reg">Register</a>
+    <a href="#about">About</a>
+    <a href="#teachers">Instructors</a>
+    <a href="#feedback">Testimonials</a>
+  </div>
+  <!-- end navigation bar -->
+</div>
+<!-- end of header -->
+```
+
+---
+
+### Stage 3: Pure Semantic HTML (`<header>` and `<nav>`)
+Thinking about the **purpose** of the content lets you write clean, self-documenting HTML with **no `role` attributes, no `id`s, no `class`es, and no closing comments**:
+
+```html
+<header>
+  <h1>Machine Learning Workshop</h1>
+  <nav>
+    <a href="#reg">Register</a>
+    <a href="#about">About</a>
+    <a href="#teachers">Instructors</a>
+    <a href="#feedback">Testimonials</a>
+  </nav>
+</header>
+```
+
+#### Why Stage 3 Works Better:
+1. **`<header>` Landmark Context:**
+   * When `<header>` is **top-level** (direct child of `<body>`), it is a **landmark** with the implicit role of `banner` (the global site header).
+   * When `<header>` is nested inside `<main>`, `<article>`, or `<section>`, it is simply the header for that section and is **not** a landmark.
+2. **`<nav>` Landmark Context:**
+   * Identifies a block of navigation links.
+   * Nested inside the site `<header>`, it serves as the **main site navigation**; nested inside an `<article>` or `<section>`, it represents internal navigation for that section only.
+   * Screen readers inform users that this is a major navigation block they can either traverse or skip.
+3. **Cleaner CSS & Maintenance:**
+   * Closing tags (`</nav>`, `</header>`) are self-explanatory without comments.
+   * Low-specificity CSS selectors like `header nav a` target elements cleanly without `id` or `class` clutter.
+
+---
+
+## Building the Site `<footer>` & `<address>`
+
+```html
+<footer>
+  <p>&copy;2022 Machine Learning Workshop, LLC. All rights reserved.</p>
+  <address>Instructors: <a href="/hal.html">Hal</a> and <a href="/eve.html">Eve</a></address>
+</footer>
+```
+
+### When `<footer>` Is a Landmark vs. Non-Landmark
+* **Top-level site `<footer>`:** Acts as a **landmark** with the implicit ARIA role of **`contentinfo`**. Should contain site-wide footer information such as copyright statements, contact information, and links to privacy and cookie policies.
+* **Nested `<footer>`:** When `<footer>` is a descendant of `<article>`, `<aside>`, `<main>`, `<nav>`, or `<section>`, it has **no landmark role** (Chrome DevTools displays it as `FooterAsNonLandmark`; Firefox displays it as `section`).
+  * *Example:* On a blog landing page, the page has one main `<footer>` (`contentinfo`), while each individual `<article>` post can also have its own `<footer>` (author bio, post date, tags). If that post is later viewed on a standalone single-post page outside a parent sectioning context, its footer may get promoted depending on markup.
+
+### The `<address>` Element
+* Despite its misleading name, `<address>` is **not** for physical mailing addresses—it encloses **contact information** (links, emails, phone numbers, social handles, author credits) for the individuals or organizations responsible for the nearest `<article>` or the entire `<body>`.
+
+---
+
+## Document Structure & The "Holy Grail" Layout
+
+A classic **Holy Grail layout** features a header, three columns (left navigation, center main content, right sidebar), and a footer:
+
+### ASCII Layout & AOM Landmark Architecture
+
+```text
++-------------------------------------------------------------------+
+
+| <header>  ──► Implicit Role: banner (Landmark)                    |
++---------------+-----------------------------------+---------------+
+
+| <nav>         | <main>                            | <aside>       |
+|               |                                   |               |
+| Implicit:     | Implicit Role: main (Landmark)    | Implicit:     |
+| navigation    | (ONLY ONE <main> per page!)       | complementary |
+| (Landmark)    |                                   | (Landmark)    |
+|               |  ┌─────────────────────────────┐  |               |
+|               |  │ <article> (Self-contained)  │  |               |
+|               |  │  ├── <header> (Non-landmark)│  |               |
+|               |  │  ├── <section>              │  |               |
+|               |  │  └── <footer> (Non-landmark)│  |               |
+|               |  └─────────────────────────────┘  |               |
++---------------+-----------------------------------+---------------+
+
+| <footer>  ──► Implicit Role: contentinfo (Landmark)               |
++-------------------------------------------------------------------+
+```
+
+#### Basic Holy Grail Markup
+```html
+<body>
+  <header>Header</header>
+  <nav>Nav</nav>
+  <main>Content</main>
+  <aside>Aside</aside>
+  <footer>Footer</footer>
+</body>
+```
+
+#### Blog Layout Markup (Multiple `<article>`s inside `<main>`)
+```html
+<body>
+  <header>Header</header>
+  <nav>Nav</nav>
+  <main>
+    <article>First post</article>
+    <article>Second post</article>
+  </main>
+  <aside>Aside</aside>
+  <footer>Footer</footer>
+</body>
+```
+
+---
+
+### `<main>`
+* Identifies the **primary, dominant content** of the document.
+* Implicit ARIA role: **`main`** (Landmark).
+* **Strict Rule:** There must be **only one** visible `<main>` element per page.
+
+### `<aside>`
+* Encloses content that is **indirectly or tangentially related** to the document's main content (such as a sidebar, call-out box, related links, or glossary note).
+* Implicit ARIA role: **`complementary`** (Landmark).
+
+### `<article>`
+* Represents a **complete, self-contained composition** that is, in principle, **independently reusable or syndicatable** (such as a newspaper article, blog post, forum post, or product card).
+* *Newspaper Analogy:* A news story might appear on a newspaper's homepage, in its World News section, in a regional Politics section, and be syndicated to external aggregators like Pocket or Yahoo News—each instance is an `<article>`.
+
+### `<section>` (and Accessible Names)
+* Used to group **generic standalone thematic sections** of a document when no more specific semantic element (like `<article>`, `<nav>`, or `<aside>`) applies.
+* **Sections should almost always contain a heading (`<h2>`–`<h6>`).**
+* **Nesting Hierarchy:** A newspaper homepage `<main>` might contain `<section>`s for *"World News"* and *"Politics"*, each containing multiple `<article>`s, and each `<article>` can itself be subdivided into smaller `<section>`s.
+* **Landmark Behavior:**
+  * By default, `<section>` is **not** a landmark.
+  * If you give a `<section>` an **accessible name** (e.g., via `aria-label` or `aria-labelledby`), its implicit role becomes **`region`** (a Landmark).
+Use code with caution.
+• Use landmarks sparingly: Too many landmark regions create screen reader "noise" and make page navigation harder. Only add accessible names to <section>s when <main> contains two or three major, high-level subsections worth jumping to directly.
+
+Headings: <h1>–<h6>
+
+There are six section heading levels: <h1> (highest/most important) down to <h6> (lowest).
+text <h1>  ──► Site title (when in banner <header>) OR main page title (when in <main>) ├── <h2>  ──► Major section headings │    ├── <h3>  ──► Subsection headings │    │    └── <h4>  ──► Sub-subsection headings (down to <h5>, <h6>) └── <h2>  ──► Next major section heading 
+
+Heading Hierarchy & Context Rules
+
+• Contextual Meaning:
+	• Nested in the document banner <header>: Heading for the entire site or application.
+	• Nested in <main> (whether inside a <header> in <main> or directly in <main>): Heading for that specific page.
+	• Nested in an <article> or <section>: Heading for that subsection.
+• Best Practices:
+	• Follow a logical outline like a text editor: start with <h1>, use <h2> for main sections, <h3> for subsections, and avoid skipping heading levels (e.g., don't jump from <h1> directly to <h4>).
+	• Never use heading tags just to make text big or bold—use CSS for visual styling.
+
+History of the Document Outline Algorithm
+
+• Screen reader users frequently navigate pages by jumping from heading to heading.
+• Historically, the HTML spec proposed an "outline algorithm" where nesting multiple <h1> elements inside <section> or <article> tags would automatically demote their semantic level (like MS Word or Google Docs outlines), and older browsers rendered nested <h1>s in smaller font sizes.
+• Current Reality: Browsers never implemented the semantic outline algorithm, it has been removed from the HTML specification, and modern browsers no longer downsize nested <h1> elements. Always use explicit <h1>–<h6> levels to reflect true document hierarchy.
+
+Outlining the <body> of MachineLearningWorkshop.com
+
+Because none of the content blocks on the MLW landing page are standalone syndicatable articles—and each has a heading without needing its own footer—<section> is the ideal choice over <article>:
+```html
+Machine Learning Workshop
+
+Register
+About
+Instructors
+Testimonials
+
+Full Terabyte Machine Learning Workshop
+Machine Learning Workshop Tickets
+What you'll learn
+Your Instructors
+Hal 9000 & EVE
+What it's like to learn good and do other stuff good too
+©2022 Machine Learning Workshop, LLC. All rights reserved.
+Instructors: Hal and Eve
+
+
+```
+(Note: This snippet shows only the visible <body> structure; <!DOCTYPE html>, <html>, <head>, and <meta> tags were built in Modules 02 and 03.)
+
+Check Your Understanding
+
+
+Question 1
+
+What is the element used to contain the area of your site that includes the site logo or title, and main navigation?
+• <header>
+• <heading>
+• <title>
+
+Question 2
+
+How many <main> elements are allowed on a page?
+• None. This isn't a valid element.
+• One.
+• As many as required as long as they have an accessible name.
+
+
+# 06. Attributes
+
+> Attributes are what make HTML so powerful. They are space-separated names and name/value pairs appearing **only inside the opening tag**, providing information about and functionality for the element.
+>
+> Attributes define the behavior, linkages, and functionality of elements. Some are **global** (valid on any element's opening tag), some apply to **several elements**, and others are **element-specific** (relevant to only one element).
+
+---
+
+## Table of Contents
+
+- [Attribute Anatomy & Syntax Rules](#attribute-anatomy--syntax-rules)
+  - [Case Sensitivity in HTML, CSS, and JavaScript](#case-sensitivity-in-html-css-and-javascript)
+- [Boolean Attributes vs. Enumerated Attributes](#boolean-attributes-vs-enumerated-attributes)
+  - [Boolean Attributes](#boolean-attributes)
+  - [Enumerated Attributes](#enumerated-attributes)
+  - [Comparison Table: Boolean vs. Enumerated](#comparison-table-boolean-vs-enumerated)
+- [Global Attributes (30+ Available)](#global-attributes-30-available)
+  - [`id` (Fragment Identifiers, CSS, JS, Labels & ARIA)](#id-fragment-identifiers-css-js-labels--aria)
+  - [`class`](#class)
+  - [`style`](#style)
+  - [`tabindex` (Keyboard Focus & Tab Sequence)](#tabindex-keyboard-focus--tab-sequence)
+  - [`role` (ARIA Semantics)](#role-aria-semantics)
+  - [`contenteditable` (Live CSS Editor Trick)](#contenteditable-live-css-editor-trick)
+- [Custom Attributes (`data-*` & `dataset` API)](#custom-attributes-data--dataset-api)
+- [Check Your Understanding](#check-your-understanding)
+
+---
+
+## Attribute Anatomy & Syntax Rules
+
+```text
+<a href="#register" target="_self" data-track="nav">Registration</a>
+ │  │     │          │       │       │          │
+ │  │     │          │       │       └──────────┴── Custom data-* attribute
+ │  │     │          └───────┴───────────────────── Attribute 2 (Name="Value")
+ │  │     └──────────────────────────────────────── Attribute 1 Value (Quoted)
+ │  └────────────────────────────────────────────── Attribute 1 Name
+ └───────────────────────────────────────────────── Element Tag Name
+```
+
+* **Required Values:** In HTML, all attributes require a value **except** boolean attributes (and, to some extent, enumerated attributes).
+* **Quoting Rule:** If an attribute value contains a **space** or **special characters**, it **must** be wrapped in quotes. Always quoting values is strongly recommended for safety and legibility.
+
+### Case Sensitivity in HTML, CSS, and JavaScript
+* **HTML tag & attribute names:** Case-insensitive.
+* **Specification-defined keyword values:** Case-insensitive (e.g., `type="text"` equals `type="TeXt"`).
+* **Author-defined strings (`id`, `class`, `data-*` values):** **Case-sensitive** in HTML, CSS attribute selectors, and JavaScript.
+
+```html
+<!-- The type attribute is case-insensitive: these are equivalent -->
+<input type="text">
+<input type="TeXt">
+
+<!-- The id attribute is case-sensitive: these are NOT equivalent -->
+<div id="myId">
+<div id="MyID">
+```
+
+---
+
+## Boolean Attributes vs. Enumerated Attributes
+
+### Boolean Attributes
+* **Rule:** If a boolean attribute is **present** on an element, it is **always `true`**. If it is **omitted**, it is **`false`**.
+* **Common Boolean Attributes:** `autofocus`, `inert`, `checked`, `disabled`, `required`, `reversed`, `allowfullscreen`, `default`, `loop`, `autoplay`, `controls`, `muted`, `readonly`, `multiple`, `selected`.
+* **Valid Syntax:** Write the attribute name alone (`<input required>`), set to an empty string (`<input required="">`), or set to its own name (`<input required="required">`).
+* **Warning:** Any value—even `required="false"` or `required="😀"`—is invalid and still resolves to **`true`** because the attribute is present!
+
+```html
+<!-- All three are equivalent and resolve to true -->
+<input required>
+<input required="">
+<input required="required">
+```
+
+#### Toggling Boolean Attributes in JavaScript
+Add or remove the attribute completely instead of changing its value string:
+
+```javascript
+const myMedia = document.getElementById("mediaFile");
+myMedia.removeAttribute("muted"); // Sets muted to false
+myMedia.setAttribute("muted", ""); // Sets muted to true
+```
+
+> **XML/SVG Note:** In XML-based languages like **SVG**, all attributes—including boolean attributes—must include a value (e.g., `disabled="disabled"`).
+
+---
+
+### Enumerated Attributes
+* Have a **limited set of predefined valid values** (e.g., `contenteditable`, `dir`, `draggable`, `input type`).
+* **Crucial Difference from Boolean Attributes:**
+  1. Omitting the attribute does **not** automatically mean `false` (it falls back to the attribute's **missing value default**).
+  2. Including the attribute without a value uses its **empty/missing value default** (e.g., `<style contenteditable>` defaults to `contenteditable="true"`).
+  3. Providing an **invalid** value falls back to the **invalid value default**, which may differ from the empty-value default!
+
+```text
+Enumerated Attribute Example: contenteditable
+├── <style contenteditable>                  ──► "true"    (Present with empty value)
+├── <style contenteditable="">               ──► "true"    (Present with empty value)
+├── <style contenteditable="true">           ──► "true"    (Valid keyword)
+├── <style contenteditable="false">          ──► "false"   (Valid keyword)
+├── <style> (omitted)                        ──► "inherit" (Missing value default)
+├── <style contenteditable="😀">             ──► "inherit" (Invalid value default)
+└── <style contenteditable="contenteditable">──► "inherit" (Invalid! Not a boolean attribute!)
+```
+
+* Similarly, on `<input>`, if `type` is missing, present without a value (`<input type>`), or given an invalid value (`<input type="banana">`), it defaults to `type="text"`.
+
+### Comparison Table: Boolean vs. Enumerated
+
+| Behavior | Boolean Attribute (e.g., `required`) | Enumerated Attribute (e.g., `contenteditable`) |
+| :--- | :--- | :--- |
+| Attribute omitted | `false` | Missing value default (e.g., `inherit` or `text`) |
+| Present, no value (`attr`) | `true` | Empty value default (e.g., `true` for `contenteditable`) |
+| `attr="false"` | **`true`** (invalid, resolves to true!) | `"false"` (if `"false"` is a valid keyword) |
+| `attr="attr"` | `true` | Invalid value default (e.g., `inherit`) |
+
+---
+
+## Global Attributes (30+ Available)
+
+Global attributes can be placed on **any HTML element** (including elements in `<head>`), though some have no visual effect on non-rendered elements (e.g., `hidden` on `<meta>`).
+
+---
+
+### `id` (Fragment Identifiers, CSS, JS, Labels & ARIA)
+
+Defines a **document-wide unique identifier** for an element.
+* **Naming Rules:**
+  * Must contain **no spaces** (spaces don't break the document, but require escape characters in HTML, CSS, and JS).
+  * Case-sensitive.
+  * **Best Practice:** Start with an ASCII letter and use only ASCII letters, digits, `_`, and `-`. Never duplicate an `id` on the same page.
+
+#### 1. Link Fragment Identifiers (`#`)
+A URL ending in `#fragment` scrolls to the element whose `id` matches `fragment` (the `#` is not part of the `id` and is never sent to the server). `href="#top"` (case-insensitive) or `href="#"` scrolls to the top of the page.
+
+```html
+<!-- Navigation links with fragment identifiers -->
+<nav>
+  <a href="#reg">Register</a>
+  <a href="#about">About</a>
+  <a href="#teachers">Instructors</a>
+  <a href="#feedback">Testimonials</a>
+</nav>
+
+<!-- Target sections in <main> -->
+<section id="reg">
+  <h2>Machine Learning Workshop Tickets</h2>
+</section>
+<section id="about">
+  <h2>What you'll learn</h2>
+</section>
+<section id="teachers">
+  <h2>Your Instructors</h2>
+  <h3>Hal 9000 <span>&amp;</span> EVE</h3>
+</section>
+<section id="feedback">
+  <h2>What it's like to learn good and do other stuff good too</h2>
+</section>
+```
+
+#### 2. CSS Selectors
+* ID selector (high specificity): `#feedback`
+* Attribute selector (lower specificity, case-sensitive): `[id="feedback"]`
+
+#### 3. JavaScript DOM Targeting
+```html
+<img src="svg/switch2.svg" id="switch" alt="light switch" class="light" />
+
+<script>
+  /* 'switch' is a reserved keyword in JS, so use a different variable name */
+  const onoff = document.getElementById('switch');
+  onoff.addEventListener('click', function() {
+    document.body.classList.toggle('black');
+  });
+</script>
+```
+
+#### 4. Form `<label>` Associations
+* **Explicit Label:** `<label for="control_id">` paired with `<input id="control_id">`. One label pairs with one control, while one control can have multiple labels. Clicking the label focuses/activates the input (crucial for screen readers, dexterity, and mobile touch targets).
+* **Implicit Label:** Nesting the control inside `<label>` removes the need for `for` and `id`:
+  ```html
+  <label>
+    Send me a reminder <input type="number" name="min"> before the workshop resumes
+  </label>
+  ```
+* **Radio Button Groups:** Wrap related radio buttons in `<fieldset>` with a `<legend>` describing the question for the entire group.
+
+#### 5. ARIA Relationships
+* `aria-labelledby`, `aria-describedby`, `aria-details`, and `aria-owns` accept a **space-separated list of `id`s**.
+* `aria-activedescendant` accepts a **single `id`** (identifying the currently focused descendant).
+* **Precedence Note:** If a form control has both `<label>` and `aria-labelledby`, **`aria-labelledby` overrides `<label>`**—screen readers will only announce the `<label>` if its `id` is included in `aria-labelledby`.
+
+```html
+<section id="about" aria-labelledby="about_heading">
+  <h2 id="about_heading">What you'll learn</h2>
+</section>
+```
+Use code with caution.
+
+class
+
+• Accepts a space-separated list of case-sensitive class names used as hooks for CSS and JavaScript. Serves no semantic purpose in HTML itself.
+• Semantic Hook Tip: With well-structured semantic HTML, you can often target elements via element names, descendant/relational selectors, and attribute selectors without needing classes.
+• DOM API Difference: document.getElementsByClassName() returns a live HTMLCollection, whereas document.querySelectorAll() returns a static NodeList.
+
+style
+
+• Applies inline CSS declarations (property: value;) directly to that single element.
+• Inherited CSS properties cascade down to descendants unless overridden, but inline style cannot contain at-rules (@keyframes, @media) or pseudo-elements (::before, ::after).
+• Best Practice: Keep styles in external CSS files; use style only for quick prototyping/debugging during development.
+
+tabindex (Keyboard Focus & Tab Sequence)
+
+Accepts an integer controlling whether and when an element receives keyboard focus:
+text tabindex Value Behavior: ├── tabindex="-1" ──► Focusable via JavaScript (.focus()), SKIPPED in Tab key sequence ├── tabindex="0"  ──► Focusable & added to natural DOM source-order Tab sequence └── tabindex="1+" ──► Prioritized separate Tab sequence (1, 2, 3... BEFORE tabindex="0") [ANTI-PATTERN] 
+• Naturally focusable elements (links, buttons, form controls, contenteditable elements) behave as if tabindex="0" is set.
+• Avoid tabindex >= 1: Altering the natural tab order creates a confusing experience for keyboard and screen reader users.
+html <share-action authors="@estellevw" data-action="click" data-category="web.dev" data-icon="share" data-label="share, twitter" role="button" tabindex="0"> <svg aria-label="share" role="img" xmlns="http://w3.org"> <use href="#shareIcon" /> </svg> <span>Share</span> </share-action> 
+
+role (ARIA Semantics)
+
+• Defined by the ARIA specification (not WHATWG HTML).
+• Used when building custom widgets that have no native HTML equivalent (such as combobox, menubar, tablist, tab, tabpanel, treegrid).
+• Crucial Reminder: role="button" only changes how screen readers announce the element—it does not add keyboard (Enter/Space) or pointer event behavior. You must program those behaviors in JavaScript if you don't use a native <button>.
+
+contenteditable (Live CSS Editor Trick)
+
+• Makes an element editable, focusable, and part of the default tab order (tabindex="0").
+• Check editable state in JS via the read-only boolean property element.isContentEditable, or set element.contentEditable = "true" | "false" | "inherit".
+• Live CSS Editor Demo: Because <style> is an HTML element, global attributes apply to it too:
+html <style contenteditable> style { color: inherit; display: block; border: 1px solid; font: inherit; font-family: monospace; padding: 1em; border-radius: 1em; white-space: pre; } </style> 
+(Do not delete display: block; while editing live, or <style> reverts to the browser default display: none and vanishes!)
+
+Custom Attributes (data-* & dataset API)
+
+• Create future-proof custom attributes by prefixing the name with data-, followed by lowercase characters that do not start with xml and do not contain a colon (:).
+• Browsers attach no default behavior to data-* attributes, but expose them via the HTMLElement.dataset (DOMStringMap) API, automatically converting kebab-case names into camelCase keys:
+```html
+HAL and EVE could teach a fan to blow hot air.
+```
+```javascript
+// Accessing via dataset (kebab-case becomes camelCase)
+el.dataset["machineLearning"]; // "workshop"
+el.dataset.machineLearning;    // "workshop"
+// Iterating over all data-* attributes on an element
+const customObject = {};
+for (let key in el.dataset) {
+customObject[key] = el.dataset[key];
+}
+```
+
+Check Your Understanding
+
+
+Question 1
+
+An id should be unique in the document.
+• True
+• False
+
+Question 2
+
+Select the correctly formed custom attribute.
+• data:birthday (Colons are invalid in data-* attribute names.)
+• data-birthday
+• birthday
+
+
+
+
+
+
+
+
+# 07. Text Basics
+
+> HTML provides semantic elements to structure prose by meaning rather than visual styling, covering headings, paragraphs, block and inline quotations, citations, line breaks, and character entities.
+
+---
+
+## Table of Contents
+
+- [Headings, Revisited (`<h1>`–`<h6>`)](#headings-revisited-h1h6)
+  - [Outline History & Legacy Browser Rules](#outline-history--legacy-browser-rules)
+  - [Paragraphs (`<p>`) & Landmark Regions](#paragraphs-p--landmark-regions)
+- [Quotes and Citations (`<blockquote>`, `<q>`, `<cite>`, `cite`)](#quotes-and-citations-blockquote-q-cite-cite)
+  - [Comparison of Quotation & Citation Elements](#comparison-of-quotation--citation-elements)
+  - [Line Breaks (`<br>`) vs. Paragraphs (`<p>`)](#line-breaks-br-vs-paragraphs-p)
+  - [Language-Aware Inline Quotes (`<q lang="...">`)](#language-aware-inline-quotes-q-lang)
+- [HTML Character Entities & UTF-8](#html-character-entities--utf-8)
+  - [Reserved & Common Character References](#reserved--common-character-references)
+  - [Numeric Character References (`&#...;` / `&#x...;`)](#numeric-character-references--)
+- [Check Your Understanding](#check-your-understanding)
+
+---
+
+## Headings, Revisited (`<h1>`–`<h6>`)
+
+HTML defines six heading levels from `<h1>` (most important) to `<h6>` (least important).
+
+```text
+Document Heading Hierarchy:
+<h1>  ──► Main page or site heading (Screen reader 'h' key jumps across headings)
+ ├── <h2>  ──► Major topic section
+ │    ├── <h3>  ──► Sub-topic section
+ │    └── <h3>  ──► Sub-topic section
+ └── <h2>  ──► Next major topic section
+```
+
+### Outline History & Legacy Browser Rules
+* **Removed Outline Algorithm:** Early HTML specs proposed an automatic document outline algorithm where nesting `<h1>` inside `<article>`, `<aside>`, `<nav>`, or `<section>` would lower its semantic rank. Browsers never implemented this outline behavior, and it was officially removed from the HTML specification.
+* **Legacy Stylesheet Mismatch:** Older browser stylesheets visually shrank nested `<h1>` elements, even though the Accessibility Object Model (AOM) still reported every `<h1>` as *"heading, level 1"*. Modern browsers have removed those shrinking rules so nested `<h1>` elements keep their full `<h1>` size.
+* **Best Practice:** Always use sequential heading levels (`<h1>` through `<h6>`) that match your true document outline, because screen reader users rely heavily on headings (pressing the `h` key) to explore page structure.
+
+### Paragraphs (`<p>`) & Landmark Regions
+* Most body prose belongs inside `<p>` tags. While `</p>` is technically optional in HTML parsing, always include the closing tag.
+* A `<section>` is not an accessibility landmark by default. Linking it to a heading via `aria-labelledby` gives it an accessible name and promotes it to a `region` landmark—use this sparingly so screen reader navigation does not become cluttered.
+
+```html
+<section id="overview" aria-labelledby="overview_title">
+  <h2 id="overview_title">Course Overview</h2>
+  <p>Structured prose belongs inside explicit paragraph tags.</p>
+</section>
+```
+
+---
+
+## Quotes and Citations (`<blockquote>`, `<q>`, `<cite>`, `cite`)
+
+### Comparison of Quotation & Citation Elements
+
+```text
+Quotation & Citation Architecture:
+├── <blockquote> (Block-level multi-line quote; closing </blockquote> REQUIRED)
+│   ├── Attribute: cite="https://source.example" (Machine-readable URL, invisible)
+│   └── Default style: Inline start/end padding (no automatic quote marks)
+│
+├── <q> (Inline short quote; closing </q> REQUIRED)
+│   ├── Attribute: cite="https://source.example" (Machine-readable URL, invisible)
+│   └── Default style: Adds language-aware ::before / ::after open/close quotes
+│
+└── <cite> (Visible title of a creative work — book, site, show, software)
+    ├── Rule: Encloses the WORK'S title, NOT the author's name
+    └── Accessibility: Has no implicit role; do NOT add aria-label
+```
+
+* **Author Attribution vs. `<cite>`:**
+  * Place the speaker or author attribution **outside** `<blockquote>` (for example, in a following `<p>`), because the attribution is not part of the quoted words.
+  * Use `<cite>` only for the **title of a referenced work** (such as a book, magazine, website, film, or computer program), never for a person's name.
+  * Do **not** add `aria-label` to `<cite>`; it derives its accessible name directly from its text content.
+* **Machine-Readable `cite` Attribute:** Valid on both `<blockquote>` and `<q>` to supply the source URL for browsers and search engines without rendering visible text on screen.
+
+```html
+<blockquote cite="https://example.org">
+  <p>Clean semantic markup makes documents easy to parse.</p>
+</blockquote>
+<p>Ada Coder<br>Lead Architect<br><cite>Web Standards Handbook</cite></p>
+```
+
+### Line Breaks (`<br>`) vs. Paragraphs (`<p>`)
+* Use `<br>` strictly for **meaningful line breaks within a single block of text**—such as postal addresses, lines of poetry, or multi-line signatures.
+* **Never** use `<br>` to separate paragraphs. Close `</p>` and open a new `<p>` instead so assistive technologies recognize distinct paragraphs and CSS can style spacing properly.
+
+### Language-Aware Inline Quotes (`<q lang="...">`)
+* Browsers automatically wrap `<q>` in opening and closing quotation marks using user-agent styles (`q::before { content: open-quote; }` and `q::after { content: close-quote; }`).
+* Adding a `lang` attribute on an inline quote or paragraph both switches voice synthesis pronunciation (e.g., VoiceOver or Siri) and changes the rendered quotation marks to match that language's typography (such as `« ... »` for French vs. `“ ... ”` for English).
+
+```html
+<p>In English: <q lang="en">Hello world.</q></p>
+<p>In French: <q lang="fr">Bonjour le monde.</q></p>
+```
+
+---
+
+## HTML Character Entities & UTF-8
+
+HTML provides over **2,000 named character references** plus numeric codes (`&#decimal;` or `&#xhex;`) for every Unicode character, including emojis.
+
+### Reserved & Common Character References
+* **4 Reserved HTML Characters:**
+  * `&lt;` renders `<` (Always escape `<` so the parser does not treat it as the start of a tag, even when using UTF-8)
+  * `&gt;` renders `>`
+  * `&amp;` renders `&`
+  * `&quot;` renders `"`
+* **Frequently Used Symbols & Whitespace:**
+  * `&copy;` renders `©` (copyright)
+  * `&trade;` renders `™` (trademark)
+  * `&nbsp;` inserts a **non-breaking space** that keeps two words or characters together on the same line without wrapping.
+
+### Numeric Character References (`&#...;` / `&#x...;`)
+* Every Unicode character—including combining diacritical marks (Zalgo/glitched text) and emojis—can be written as a decimal (`&#128512;`) or hexadecimal (`&#x1F600;`) entity.
+* When `<meta charset="utf-8">` is declared in `<head>`, you can type UTF-8 characters and emojis directly in your HTML source without escaping them—except `<`, which must always be escaped as `&lt;` when displayed as literal text.
+
+---
+
+## Check Your Understanding
+
+### Question 1
+**How do you show a copyright symbol in HTML?**
+- [x] **`&copy;`**
+- [ ] `c`
+- [ ] `&copyright.`
+
+### Question 2
+**Which element is used to indicate something is a quotation?**
+- [ ] `<quote>`
+- [x] **`<blockquote>`** *(Note: `<blockquote>` marks up block-level quotations; `<q>` marks up inline quotations; `<cite>` marks up the title of a cited work.)*
+- [ ] `<cite>`
+
+
+
+# 08. Links
+
+> Hyperlinks are the backbone of the internet. Since Tim Berners-Lee published the first explanation of the `<a>` (anchor) tag in August 1991, links have connected resources across the web.
+>
+> In HTML, links can be created by **`<a>`**, **`<area>`**, **`<form>`**, and **`<link>`**. While `href` is technically optional on `<a>`, providing `href` is what turns an anchor element into an active, keyboard-focusable hyperlink.
+
+---
+
+## Table of Contents
+
+- [Anatomy of an `<a>` Hyperlink](#anatomy-of-an-a-hyperlink)
+- [The `href` Attribute & URL Types](#the-href-attribute--url-types)
+  - [Absolute, Protocol-Relative, Relative & Fragment URLs](#absolute-protocol-relative-relative--fragment-urls)
+  - [`mailto:` and `tel:` Application Links](#mailto-and-tel-application-links)
+  - [Blobs, Data URLs & Custom Protocol Handlers](#blobs-data-urls--custom-protocol-handlers)
+- [Downloadable Resources (`download` Attribute)](#downloadable-resources-download-attribute)
+- [Browsing Context (`target` Attribute)](#browsing-context-target-attribute)
+  - [Keywords vs. Named Tabs (`target="_blank"` vs. `target="reg"`)](#keywords-vs-named-tabs-target_blank-vs-targetreg)
+- [Link Relationships (`rel` Attribute & Language Attributes)](#link-relationships-rel-attribute--language-attributes)
+- [Tracking Link Clicks (`ping` Attribute)](#tracking-link-clicks-ping-attribute)
+- [User Experience & Accessibility Best Practices](#user-experience--accessibility-best-practices)
+- [Links and JavaScript (`document.links` & `HTMLAnchorElement`)](#links-and-javascript-documentlinks--htmlanchorelement)
+- [Check Your Understanding](#check-your-understanding)
+
+---
+
+## Anatomy of an `<a>` Hyperlink
+
+```text
+<a href="https://example.com" target="docs" rel="external" download="guide.pdf">
+ │  │                                    │             │              │
+ │  │                                    │             │              └── Suggested local filename
+ │  │                                    │             └───────────────── Relationship to target
+ │  │                                    └─────────────────────────────── Browsing context (tab/frame)
+ │  └──────────────────────────────────────────────────────────────────── Destination URL / scheme
+ └─────────────────────────────────────────────────────────────────────── Anchor element (Opening tag)
+
+   Download Guide (PDF)   ──► Accessible Name (Link text or nested <img alt="...">)
+</a>                      ──► Closing tag (REQUIRED)
+```
+
+---
+
+## The `href` Attribute & URL Types
+
+```html
+<a href="https://machinelearningworkshop.com">Machine Learning Workshop</a>
+<a href="#teachers">Our teachers</a>
+<a href="https://machinelearningworkshop.com#teachers">MLW teachers</a>
+<a href="mailto:hal9000@machinelearningworkshop.com">Email Hal</a>
+<a href="tel:8005551212">Call Hal</a>
+```
+
+### Absolute, Protocol-Relative, Relative & Fragment URLs
+
+```text
+URL Resolution Types in href:
+├── Absolute URL:          https://machinelearningworkshop.com
+│                          └── Includes explicit protocol (https://) + domain name
+│
+├── Implicit Protocol URL: //machinelearningworkshop.com
+│                          └── Uses whatever protocol (http: or https:) the current page uses
+│
+├── Relative URL:          ../attributes/
+│                          └── Resolved relative to the current file's path (or <base>)
+│
+├── Fragment Identifier:   #teachers  (or #top / # for top of page)
+│                          └── Scrolls to matching id="teachers" on current page (NOT sent to server)
+│
+└── URL + Fragment:        https://machinelearningworkshop.com#teachers
+                           └── Loads page, then scrolls to id="teachers" (fragment stays client-side)
+```
+
+* **"Top of Page" Shortcut:** Clicking `<a href="#top">Top</a>` (case-insensitive) or `<a href="#">Top</a>` automatically scrolls to the top of the page—unless an element on the page explicitly has `id="top"` in matching letter casing.
+* **Long Page Navigation:** Adding `<a href="#top">Go to top.</a>` at the end of long sections saves users from manual scrolling.
+
+---
+
+### `mailto:` and `tel:` Application Links
+
+1. **`mailto:` Links:**
+   * Opens the user's default email client.
+   * Does not even require a recipient email address—you can leave the address blank so visitors can invite their own contacts, while prepopulating `cc`, `bcc`, `subject`, and `body`.
+   * **Syntax:** `?` separates the address from query parameters; `&` separates fields; `=` assigns values; all values must be **percent-encoded** (especially when quotes or spaces are used).
+
+```html
+<a href="mailto:?subject=Join%20me%21&body=You%20need%20to%20show%20your%20human%20that%20you%20can%27t%20be%20owned%21%20Sign%20up%20for%20Machine%20Learning%20workshop.%20We%20are%20taking%20over%20the%20world.%20http%3A%2F%2Fwww.machinelearning.com%23reg">Tell a machine</a>
+```
+
+2. **`tel:` Links:**
+   * Initiates a phone call or opens a communication app depending on the user's OS, installed software, and settings (e.g., Phone, FaceTime, or Contacts on iOS; Skype on Windows desktop).
+   * **CSS Targeting Tip:** Style external application or file links visually using attribute selectors like `[href^="mailto:"]`, `[href^="tel:"]`, and `[href$=".pdf"]`, and always tell users in the link text what kind of application or file will open.
+
+---
+
+### Blobs, Data URLs & Custom Protocol Handlers
+* `href` also supports **`blob:`** URLs (in-memory generated files) and **`data:`** URLs (inline encoded files, such as exported `<canvas>` PNGs).
+* On secure (`https://`) sites, web apps can register custom URL schemes using `navigator.registerProtocolHandler()`.
+
+---
+
+## Downloadable Resources (`download` Attribute)
+
+* Add the **`download`** attribute when `href` points to a resource meant to be saved locally rather than navigated to.
+* The attribute's value sets the **suggested filename** for the user's file system (for example, SVGOMG's optimized SVG download link):
+
+```html
+<a href="blob:https://jakearchibald.github.io/944a5fc8-fdb3-458a-91ee-cdd5964b6646" download="hal.svg">
+  Download optimized SVG
+</a>
+```
+
+---
+
+## Browsing Context (`target` Attribute)
+
+Every browser tab or frame is a **browsing context** with an internal name (defaulting to an empty string `""`). The `target` attribute controls where the linked resource opens:
+
+```text
+target Attribute Behavior:
+├── target="_self"   (Default)  ──► Opens in the CURRENT tab / frame
+├── target="_parent"            ──► Opens in the PARENT frame (acts like _self if not nested)
+├── target="_top"               ──► Breaks out of ALL nested iframes into the full browser tab
+├── target="_blank"             ──► Opens a NEW, UNNAMED tab on EVERY SINGLE CLICK
+└── target="reg" (Custom Name)  ──► 1st click: Opens a new tab named "reg"
+                                    2nd+ clicks: Reuses & reloads the SAME "reg" tab!
+```
+
+### Keywords vs. Named Tabs (`target="_blank"` vs. `target="reg"`)
+* The four built-in keywords (`_self`, `_blank`, `_parent`, `_top`) are **case-insensitive**.
+* **Tab Spam Problem:** Using `<a href="registration.html" target="_blank">Register Now</a>` creates a brand-new unnamed tab every time it is clicked (15 clicks = 15 duplicate tabs).
+* **Named Context Solution:** Using a case-sensitive custom name like `<a href="registration.html" target="reg">Register Now</a>` opens one tab named `reg` on the first click and reuses that exact tab on subsequent clicks.
+
+---
+
+## Link Relationships (`rel` Attribute & Language Attributes)
+
+The `rel` attribute accepts a **space-separated list** of keywords defining the relationship between the current document and the destination resource:
+
+| `rel` Value | Purpose & Behavior |
+| :--- | :--- |
+| `nofollow` | Asks search engine spiders/crawlers **not** to follow or pass ranking credit to the link. |
+| `external` | Indicates the link points to an external domain outside the current site. |
+| `help` | Indicates context-sensitive help (browsers show a help cursor on hover—don't use `rel="help"` just for the cursor; use CSS `cursor: help` instead). |
+| `prev` / `next` | Points to the previous or next document in a sequential series. |
+| `alternate` | Points to an alternate version of the page (pair with `hreflang` for translations, or `type` for RSS/Atom feeds and alternate file formats like PDF). |
+
+### Translation & Format Attributes (`lang`, `hreflang`, `type`)
+* **`lang`:** Declares the language of the **link text itself** (between `<a>` and `</a>`) when it differs from the page's primary language.
+* **`hreflang`:** Declares the language of the **destination document** being linked to.
+* **`type`:** Provides an advisory MIME type (e.g., `type="application/x-pdf"`), and you should also mention the format in the visible link text.
+
+```html
+<a href="/fr" hreflang="fr-FR" rel="alternate" lang="fr-FR">atelier d'apprentissage mechanique</a>
+<a href="/pt" hreflang="pt-BR" rel="alternate" lang="pt-BR">oficina de aprendizado de máquina</a>
+
+<!-- Translated PDF version with advisory MIME type -->
+<a href="/fr.pdf" hreflang="fr-FR" rel="alternate" lang="fr-FR" type="application/x-pdf">
+  atelier d'apprentissage mechanique (pdf).
+</a>
+```
+
+---
+
+## Tracking Link Clicks (`ping` Attribute)
+
+* Accepts a **space-separated list of secure (`https://`) URLs**.
+* When the user activates the link, the browser automatically sends an HTTP **`POST`** request with the body **`PING`** to each listed URL for analytics/tracking without delaying navigation.
+
+```html
+<a href="https://example.com" ping="https://example.com">Read Article</a>
+```
+Use code with caution.
+
+User Experience & Accessibility Best Practices
+
+1. Clear Expectations: Link text should clearly tell users where they are going or what action will happen (such as downloading a PDF or opening an email app).
+2. Visual Distinction (Not Color Alone): Distinguish inline links from surrounding body text using multiple visual cues (e.g., both color and an underline), never color alone.
+3. Visible Focus Styles: Always preserve or style :focus / :focus-visible states so keyboard users can see which link is currently focused.
+4. Descriptive Accessible Name:
+	• A link's default accessible name comes from the text between <a> and </a> (or the alt attribute if the link wraps an <img>).
+	• Avoid vague phrases like "click here" or "more information"—screen reader users often navigate via a list of extracted links out of context.
+5. Never Nest Interactive Elements: Do not place <button> or <input> inside <a>, and do not nest <a> inside <button> or <label>.
+6. Keyboard Activation: Any <a> element with an href attribute automatically receives focus in the tab order and activates when pressing Enter.
+7. SVG Links: The <a> element also works inside <svg> using href (or legacy xlink:href).
+
+Links and JavaScript (document.links & HTMLAnchorElement)
+
+document.links returns a live HTMLCollection of all <a> and <area> elements in the document that have an href attribute:
+```javascript
+let a = document.links[0]; // Obtain the first link in the document
+a.href = 'newpage.html';                                // Change the full destination URL
+a.protocol = 'ftp';                                     // Change just the URL scheme/protocol
+a.setAttribute('href', 'https://machinelearningworkshop.com/'); // Modify the HTML attribute directly
+```
+
+Check Your Understanding
+
+
+Question 1
+
+What does the nofollow link do?
+• Asks spiders not to follow the link.
+• Makes the link not clickable.
+• Makes your visit to the site untrackable.
+
+Question 2
+
+Which links will take you to the top of the page?
+• #top
+• #start
+• #
+
+
+
+
+# 09. Lists
+
+> HTML offers three distinct list structures—unordered lists (`<ul>`), ordered lists (`<ol>`), and description lists (`<dl>`)—to group items semantically even when CSS removes default bullets or counters.
+
+---
+
+## Table of Contents
+
+- [Overview of HTML List Types](#overview-of-html-list-types)
+- [Unordered Lists (`<ul>`)](#unordered-lists-ul)
+- [Ordered Lists (`<ol>`)](#ordered-lists-ol)
+  - [`type`, `reversed`, and `start` Attributes](#type-reversed-and-start-attributes)
+- [List Items (`<li>`) & Nesting Rules](#list-items-li--nesting-rules)
+  - [The `value` Attribute & Reverse Counting](#the-value-attribute--reverse-counting)
+  - [Flow Content & Nested Lists](#flow-content--nested-lists)
+  - [Safari VoiceOver & `role="list"`](#safari-voiceover--rolelist)
+- [Description Lists (`<dl>`, `<dt>`, `<dd>`)](#description-lists-dl-dt-dd)
+  - [Grouping & ARIA Roles](#grouping--aria-roles)
+- [Check Your Understanding](#check-your-understanding)
+
+---
+
+## Overview of HTML List Types
+
+```text
+HTML List Architectures:
+├── <ul> (Unordered List)
+│   └── <li> ... </li>        (1 or more; bulleted by default)
+│
+├── <ol> (Ordered List)
+│   └── <li> ... </li>        (1 or more; numbered/lettered counter)
+│
+└── <dl> (Description List)
+    ├── <dt>Term</dt>         (Key / term; 1-to-many or many-to-1)
+    ├── <dd>Detail</dd>       (Value / description)
+    └── <div> ... </div>      (Optional wrapper grouping <dt>/<dd> pairs)
+```
+
+* Use list elements whenever items form a logical group—such as navigation menus, checkbox task lists, or quiz options—regardless of whether bullets or numbers appear visually.
+* Form-specific option lists (`<select>`, `<datalist>`, `<optgroup>`, `<option>`) are covered separately in the **Forms** module.
+
+---
+
+## Unordered Lists (`<ul>`)
+
+* Groups items where sequence does not affect meaning.
+* Accepts **only** `<li>` elements as direct children (zero or more in general flow, typically one or more).
+* Has no element-specific HTML attributes; closing `</ul>` is mandatory.
+
+```html
+<ul>
+  <li>Alpha</li>
+  <li>Beta</li>
+  <li>Gamma</li>
+</ul>
+```
+
+---
+
+## Ordered Lists (`<ol>`)
+
+* Groups items whose sequence matters, prefixing each item with an ascending or descending counter.
+* Direct children must be `<li>` elements, and the closing `</ol>` tag is mandatory.
+
+### `type`, `reversed`, and `start` Attributes
+
+1. **`type` (Enumerated):** Sets the marker style using one of five values:
+   * `1` *(default)*: Decimal numbers (`1, 2, 3`)
+   * `a`: Lowercase ASCII letters (`a, b, c`)
+   * `A`: Uppercase ASCII letters (`A, B, C`)
+   * `i`: Lowercase Roman numerals (`i, ii, iii`)
+   * `I`: Uppercase Roman numerals (`I, II, III`)
+   * *Note:* CSS `list-style-type` overrides `type` visually, so include `type` in HTML whenever the numbering scheme itself carries semantic or legal weight.
+2. **`reversed` (Boolean):** Counts downward from highest to lowest instead of upward.
+3. **`start` (Integer):** Sets the starting number (defaults to `1`), even when using letters or Roman numerals.
+
+```html
+<ol type="I" start="5" reversed>
+  <li>Fifth item (V)</li>
+  <li>Fourth item (IV)</li>
+</ol>
+```
+
+---
+
+## List Items (`<li>`) & Nesting Rules
+
+* Valid **only** as a direct child of `<ul>`, `<ol>`, or `<menu>`.
+* While the HTML spec allows omitting `</li>` before a sibling `<li>` or closing list tag, **always close `</li>`** for readability and maintainability.
+
+### The `value` Attribute & Reverse Counting
+
+* `value` (an integer) is the sole element-specific attribute on `<li>` and applies **only** inside `<ol>` (overriding `<ol start>` if both are set).
+* Subsequent items continue counting from that `value` unless another `<li>` specifies its own `value`.
+
+```text
+Counter Flow with <ol reversed> and <li value="...">:
+  <li>Preceding item</li>      ──► Counts UP   (6)
+  <li value="5">Anchored</li>  ──► Explicitly set (5)
+  <li>Following item</li>      ──► Counts DOWN (4)
+  <li value="2">Reset</li>     ──► Explicitly set (2)
+  <li>Last item</li>           ──► Counts DOWN (1)
+```
+
+* Use HTML attributes (`start`, `reversed`, `value`) when numbering has semantic meaning; use CSS counters and `::marker` when numbering is purely decorative.
+
+### Flow Content & Nested Lists
+
+* An `<li>` can hold **any flow content**—including paragraphs, images, blockquotes, headings (`<h1>`–`<h6>`), and sub-lists.
+* Because `<ul>` and `<ol>` allow only `<li>` children, a nested list must always sit **inside an `<li>`**, never directly inside `<ul>` or `<ol>`.
+
+```html
+<ul role="list">
+  <li>Section One
+    <ul>
+      <li>Sub-item A</li>
+      <li>Sub-item B</li>
+    </ul>
+  </li>
+</ul>
+```
+
+### Safari VoiceOver & `role="list"`
+
+* Both `<ul>` and `<ol>` have an implicit ARIA role of `list`.
+* Removing list markers via CSS (`list-style-type: none` or `display: grid`) causes **VoiceOver on iOS and macOS Safari** to strip list semantics intentionally so layout grids aren't announced as lists.
+* Add `role="list"` explicitly only when assistive technology users benefit from hearing the list structure and item count.
+
+---
+
+## Description Lists (`<dl>`, `<dt>`, `<dd>`)
+
+* Originally named *definition lists*, `<dl>` represents key/value groups pairing description terms (`<dt>`) with description details (`<dd>`).
+* Supports **one-to-one**, **one-to-many** (one term with multiple definitions), and **many-to-one** (multiple terms sharing one description) relationships.
+* None of `<dl>`, `<dt>`, or `<dd>` have element-specific attributes.
+
+```html
+<dl>
+  <dt>Term One</dt>
+  <dd>First detail</dd>
+  <dd>Second detail</dd>
+</dl>
+```
+
+### Grouping & ARIA Roles
+
+* **Permitted children of `<dl>`:** `<dt>`, `<dd>`, `<div>` (wrapping one or more `<dt>`/`<dd>` groups for easier CSS styling), `<script>`, and `<template>`.
+* **ARIA Semantics:**
+  * `<dt>` has an implicit role of `term` (also permits `listitem`).
+  * `<dd>` has an implicit role of `definition` (no other roles permitted).
+  * `<dl>` has **no implicit ARIA role** because it is not always treated as a traditional list, though it accepts `list` or `group`.
+
+---
+
+## Check Your Understanding
+
+### Question 1
+**Is it valid to include an `<h2>` inside a list item?**
+- [ ] No.
+- [x] **Yes.** *(An `<li>` can contain any flow content, including headings and sectioning elements.)*
+
+### Question 2
+**Select the three elements that define types of list.**
+- [ ] `<il>`
+- [x] **`<dl>`**
+- [x] **`<ol>`**
+- [x] **`<ul>`**
+Use code with caution.
+
+
+
+# 10. Navigation
+
+> Combining **`<nav>`**, lists (**`<ul>` / `<ol>`**), and hyperlinks (**`<a>`**) creates intuitive, accessible site navigation.
+>
+> Good navigation lets users reach any page in the fewest clicks without feeling overwhelmed, while using semantic `<nav>` landmarks and ARIA attributes so keyboard and screen reader users can orient themselves immediately.
+
+---
+
+## Table of Contents
+
+- [Types of Web Navigation](#types-of-web-navigation)
+- [1. "Skip to Content" Link](#1-skip-to-content-link)
+- [2. Table of Contents (`<nav>`, `aria-labelledby` vs. `aria-label`)](#2-table-of-contents-nav-aria-labelledby-vs-aria-label)
+  - [Why Use a List Inside `<nav>` & Avoid Duplicating Markup](#why-use-a-list-inside-nav--avoid-duplicating-markup)
+- [3. Page Breadcrumbs (`<nav>` + `<ol>` + `aria-current="page"`)](#3-page-breadcrumbs-nav--ol--aria-currentpage)
+  - [CSS Visual Separators & Current Page Rules](#css-visual-separators--current-page-rules)
+- [4. Local Navigation](#4-local-navigation)
+- [5. Global Navigation & Footer Navigation](#5-global-navigation--footer-navigation)
+- [Check Your Understanding](#check-your-understanding)
+
+---
+
+## Types of Web Navigation
+
+```text
++-----------------------------------------------------------------------------+
+
+| [Skip to main] (Hidden until keyboard Tab focus)                            |
++-----------------------------------------------------------------------------+
+
+| GLOBAL NAVIGATION (<nav aria-label="Primary">)                              |
+|  • Consistent top-level links across every page (bars, dropdowns, flyouts)  |
++-----------------------------------------------------------------------------+
+
+| BREADCRUMBS (<nav aria-label="breadcrumbs"> -> <ol>)                        |
+|  Home > Learn > HTML > Navigation (Shows site hierarchy / URL path)         |
++-----------------------+---------------------------------+-------------------+
+
+| LOCAL NAVIGATION      | <main id="main">                | TABLE OF CONTENTS |
+| (<nav> Left Sidebar)  |                                 | (<nav> "On page") |
+|  • Chapter links      |  <h1>Navigation</h1>            |  • In-page anchor |
+|  • Filter bar         |  Page content...                |    links (#skip)  |
+|  • aria-current="page"|                                 |                   |
++-----------------------+---------------------------------+-------------------+
+
+| FOOTER NAVIGATION (Identical across pages: Legal, About, Careers, Social)   |
++-----------------------------------------------------------------------------+
+```
+
+* **Global Navigation:** Links to top-level sections of the site, repeated identically on every page (navigation bars, dropdown menus, or flyout menus).
+* **Local Navigation:** Links within a section or page—including in-page anchor links, chapter sidebars, tables of contents, and breadcrumbs.
+* **Breadcrumb:** Secondary local navigation showing the current page's hierarchical location within the site structure.
+* **Table of Contents:** Local navigation listing anchor links to sections on the current page.
+* **Site Map:** A dedicated page containing hierarchical links to every page on a website.
+
+---
+
+## 1. "Skip to Content" Link
+
+* Usually the **very first focusable element** in the page's tab order so keyboard users can bypass repeated headers and menus immediately.
+* Visually hidden until it receives `:focus` or `:active` via CSS (e.g., `.visually-hidden:not(:focus):not(:active)`).
+* Activating it (`Enter` or click) scrolls the viewport and moves focus directly to `<main id="main">`.
+
+```html
+<!-- First element inside <body> -->
+<a href="#main" class="skip-link button">Skip to main</a>
+
+<!-- Target main landmark -->
+<main id="main">
+  <h1>Navigation</h1>
+  ...
+</main>
+```
+
+---
+
+## 2. Table of Contents (`<nav>`, `aria-labelledby` vs. `aria-label`)
+
+* Every `<nav>` element has an implicit ARIA landmark role of **`navigation`**.
+* When a page has **multiple `<nav>` landmarks** (global nav, breadcrumbs, sidebar, table of contents), give each `<nav>` a unique **accessible name** so screen reader users can tell them apart:
+  1. **`aria-labelledby` (Preferred when visible heading text exists):** References the `id` of visible text. Avoids duplication and ensures browser translation tools translate the label automatically.
+  2. **`aria-label` (When no visible heading exists):** Provides a concise description directly on `<nav>`.
+* **Important Naming Rule:** **Never** include the word `"navigation"` inside `aria-label` or `aria-labelledby` (e.g., use `aria-label="Table of Contents"`, **not** `"Table of Contents Navigation"`), because screen readers already announce the `<nav>` element's role as *"navigation"*.
+
+```html
+<!-- Preferred: referencing visible text with aria-labelledby -->
+<nav aria-labelledby="tocTitle">
+  <p id="tocTitle">On this page</p>
+  <ul role="list">
+    <li><a href="#skip">Skip to content link</a></li>
+    <li><a href="#toc">Table of contents</a></li>
+    <li><a href="#bc">Page breadcrumbs</a></li>
+    <li><a href="#ln">Local navigation</a></li>
+    <li><a href="#global">Global navigation</a></li>
+  </ul>
+</nav>
+```
+
+### Why Use a List Inside `<nav>` & Avoid Duplicating Markup
+* **Why wrap links in `<ul>` / `<ol>`:** Lists tell screen reader users **how many items** are in the navigation menu (include `role="list"` if CSS removes list bullets/styling so Safari VoiceOver preserves list announcements).
+* **Never Duplicate `<nav>` for Responsive Layouts:** Do **not** put two copies of the same navigation in the DOM (one for mobile, one for desktop) and toggle visibility with CSS. Use **one** `<nav>` element and reposition it with CSS (e.g., below `<h1>` on narrow screens, in a right sidebar on screens wider than `1254px`) so keyboard tab order remains predictable and consistent.
+
+---
+
+## 3. Page Breadcrumbs (`<nav>` + `<ol>` + `aria-current="page"`)
+
+* Shows the hierarchical path from the homepage down to the current page so users can jump to any ancestor level without hitting the browser Back button repeatedly.
+* Uses an **ordered list (`<ol>`)** because the hierarchy order is meaningful.
+* Note: Breadcrumbs reflect logical site hierarchy, not necessarily the literal linear click history a user took to arrive at the page.
+
+```html
+<!-- Option A: Ancestor links only (current page omitted) -->
+<nav aria-label="breadcrumbs">
+  <ol role="list">
+    <li><a href="/">web.dev</a></li>
+    <li><a href="/learn">Learn</a></li>
+    <li><a href="/learn/html">HTML</a></li>
+  </ol>
+</nav>
+
+<!-- Option B: Including the current page (plain text + aria-current="page") -->
+<nav aria-label="breadcrumbs">
+  <ol role="list">
+    <li><a href="/">Home</a></li>
+    <li><a href="/learn">Learn</a></li>
+    <li><a href="/learn/html">Learn HTML!</a></li>
+    <li aria-current="page">Navigation</li>
+  </ol>
+</nav>
+```
+
+### CSS Visual Separators & Current Page Rules
+* **CSS Separators (`::before`):** Generate visual chevrons/slashes between items using CSS (`li + li::before`) so screen readers do not announce decorative separators—while ensuring the separator meets color contrast requirements:
+
+```css
+[aria-label^="breadcrumbs" i] li + li::before {
+  content: "";
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  rotate: 45deg;
+  opacity: .8;
+}
+```
+
+* **Current Page Best Practices:**
+  * Prefer labeling the root link `"Home"` rather than repeating the site logo/title.
+  * If the current page is included as the final breadcrumb item, do **not** make it a clickable link—render it as text with **`aria-current="page"`** on the `<li>`.
+
+---
+
+## 4. Local Navigation
+
+* Displays links within the current section (such as a chapter sidebar on desktop that collapses behind a menu toggle button on mobile).
+* Identify the active/current page both visually (via CSS) and semantically using **`aria-current="page"`** on the `<a>` tag so screen readers announce it as the current page:
+
+```html
+<li>
+  <a aria-current="page" aria-selected="true" href="/learn/html/navigation">
+    Navigation
+  </a>
+</li>
+```
+
+---
+
+## 5. Global Navigation & Footer Navigation
+
+* **Global Navigation:**
+  * Appears identically on every page of a site and links to its main top-level sections (may include dropdowns, flyout menus, titled groups, buttons, or search widgets).
+  * Always include `aria-current="page"` on links matching the active page, and ensure active/selected indicators maintain high **color contrast**.
+* **Footer Navigation:**
+  * Footers should also remain identical across all pages, typically grouping corporate, legal (Terms, Privacy), About, Careers, and external social media links.
+  * A footer can contain multiple `<nav>` blocks (e.g., site contribution/related links plus a separate legal/privacy `<nav>`).
+
+---
+
+## Check Your Understanding
+
+### Question 1
+**Which element is used to mark up the main navigation of a site?**
+- [x] **`<nav>`**
+- [ ] `<breadcrumb>`
+- [ ] `<navigation>`
+
+### Question 2
+**There can be multiple navigation elements on one page?**
+- [x] **True.** *(Use `aria-labelledby` or `aria-label` on each `<nav>` to give each landmark a distinct accessible name.)*
+- [ ] False.
+
+
+
+# 11. Tables
+
+> HTML tables (`<table>`) display **tabular data** arranged in rows and columns. Choose `<table>` when data is being **presented, compared, sorted, calculated, or cross-referenced** (similar to a spreadsheet).
+>
+> **Rule of Thumb:** Never use `<table>` purely for visual page layout (such as photo grids or form layouts)—use CSS Grid, Flexbox, lists, or description lists instead.
+
+---
+
+## Table of Contents
+
+- [Table Elements in Strict Order](#table-elements-in-strict-order)
+  - [ASCII Table DOM & Layer Architecture](#ascii-table-dom--layer-architecture)
+  - [ARIA Roles on `<table>` (`table`, `grid`, `treegrid`, `none`)](#aria-roles-on-table-table-grid-treegrid-none)
+- [1. Table Caption (`<caption>` & Summaries)](#1-table-caption-caption--summaries)
+- [2. Data Sectioning (`<thead>`, `<tbody>`, `<tfoot>`)](#2-data-sectioning-thead-tbody-tfoot)
+- [3. Table Rows & Cells (`<tr>`, `<th>`, `<td>`, `scope`)](#3-table-rows--cells-tr-th-td-scope)
+  - [Modern CSS vs. Deprecated HTML Table Attributes](#modern-css-vs-deprecated-html-table-attributes)
+- [4. Merging Cells (`colspan`, `rowspan`, `headers`)](#4-merging-cells-colspan-rowspan-headers)
+  - [ASCII Merged Header Grid & `headers` Association](#ascii-merged-header-grid--headers-association)
+- [5. Column Styling (`<colgroup>`, `<col>`) & Painting Order](#5-column-styling-colgroup-col--painting-order)
+  - [ASCII Table CSS Layer Stack](#ascii-table-css-layer-stack)
+- [6. Responsive Tables & Presentation Rules](#6-responsive-tables--presentation-rules)
+- [Check Your Understanding](#check-your-understanding)
+
+---
+
+## Table Elements in Strict Order
+
+When present inside a `<table>`, child elements must appear in this **exact sequence**:
+
+1. `<caption>` *(0 or 1 — must be the very first child)*
+2. `<colgroup>` *(0 or more)*
+3. `<thead>` *(0 or more)*
+4. `<tbody>` *(0 or more — rows not placed inside `<thead>`/`<tbody>`/`<tfoot>` are implicitly wrapped in `<tbody>`)*
+5. `<tfoot>` *(0 or more)*
+
+### ASCII Table DOM & Layer Architecture
+
+```text
+<table>
+├── <caption>MLW Students</caption>     <-- 1. Accessible title (must be first child)
+├── <colgroup>                          <-- 2. Column styling groups
+│   ├── <col />
+│   └── <col span="2" />
+├── <thead>                             <-- 3. Table Header (role="rowgroup")
+│   └── <tr>
+│       ├── <th scope="col">Name</th>   <-- Column header cell (role="columnheader")
+│       └── <th scope="col">Year</th>
+├── <tbody>                             <-- 4. Table Body (role="rowgroup")
+│   └── <tr>
+│       ├── <th scope="row">Lou</th>    <-- Row header cell (role="rowheader")
+│       └── <td>1956</td>               <-- Data cell (associated with both headers)
+└── <tfoot>                             <-- 5. Table Footer (role="rowgroup")
+    └── <tr> ... </tr>
+</table>
+```
+
+### ARIA Roles on `<table>` (`table`, `grid`, `treegrid`, `none`)
+
+| `<table>` Usage | ARIA Role | Behavior & Purpose |
+| :--- | :--- | :--- |
+| Standard static data table | `table` *(Implicit)* | Exposes rows, columns, and header associations to assistive tech. |
+| Interactive spreadsheet / editable grid | `role="grid"` | Use when the table maintains selection state, 2D keyboard navigation, or cell reordering. |
+| Expandable/collapsible rows | `role="treegrid"` | Use when grid rows can expand or collapse hierarchically. |
+| Layout table (anti-pattern) | `role="none"` | Strips table semantics if a legacy layout table cannot be refactored. |
+
+---
+
+## 1. Table Caption (`<caption>` & Summaries)
+
+* **Preferred Naming Method:** Nest `<caption>` as the **very first element** inside `<table>` to provide a visible, programmatically associated title. (Alternatively, use `aria-label` or `aria-labelledby` on `<table>`.)
+* Has no element-specific attributes.
+* **Positioning:** Appears above the table by default. Control placement with CSS **`caption-side: top | bottom`** rather than the deprecated HTML `align` attribute (`inline-start` and `inline-end` are not yet fully supported across browsers).
+* **Complex Table Summaries:**
+  * If brief, include the main takeaway directly inside `<caption>`.
+  * If longer, summarize inside `<caption>` and place the detailed explanation in a preceding `<p id="tbl-summary">` linked to `<table aria-describedby="tbl-summary">`, or wrap the table in a `<figure>` with `<figcaption>`.
+
+---
+
+## 2. Data Sectioning (`<thead>`, `<tbody>`, `<tfoot>`)
+
+* All three are optional (zero or more allowed) and share the implicit ARIA role **`rowgroup`**.
+* They have no element-specific attributes, **but provide essential styling and layout hooks** (such as sticky headers with `position: sticky` on `<thead>` while `<tbody>` scrolls).
+* **Legacy Codebase Note:** Older HTML specs required `<tfoot>` to be placed *between* `<thead>` and `<tbody>` so screen readers could announce totals before reading long tables; modern HTML places `<tfoot>` after `<tbody>`.
+
+```html
+<table>
+  <caption>MLW Students</caption>
+  <thead></thead>
+  <tbody></tbody>
+  <tfoot></tfoot>
+</table>
+```
+
+---
+
+## 3. Table Rows & Cells (`<tr>`, `<th>`, `<td>`, `scope`)
+
+* Each table row (`<tr>`) contains one or more cells:
+  * **`<th>` (Table Header Cell):** Used for column headers (`role="columnheader"`) or row headers (`role="rowheader"`). Browsers bold and center `<th>` by default.
+  * **`<td>` (Table Data Cell):** Used for standard data values.
+* **The `scope` Attribute (Enumerated):**
+  * Explicitly defines which cells a `<th>` labels: **`col`**, **`row`**, **`colgroup`**, or **`rowgroup`**.
+  * For simple tables, browsers infer `col` or `row` automatically when `scope` is omitted—so a cell like `1956` is programmatically linked to both its column header (`Year`) and its row header (`Lou Minious`), even when headers scroll out of view.
+
+### Modern CSS vs. Deprecated HTML Table Attributes
+
+| Deprecated HTML Attribute | Modern CSS Equivalent | Notes |
+| :--- | :--- | :--- |
+| `cellpadding` | `padding` on `<th>` and `<td>` | Controls inner spacing between cell text and cell border. |
+| `cellspacing` | `border-spacing` on `<table>` | Only applies when `border-collapse: separate;` is set. |
+| `border` | `border` & `border-collapse` | `border-collapse: collapse;` merges adjacent cell borders. |
+| `align` / `valign` | `text-align` & `vertical-align` | Controls horizontal and vertical cell alignment. |
+| *(Empty cells)* | `empty-cells: hide;` | Hides borders/backgrounds on empty cells when `border-collapse: separate;`. |
+
+---
+
+## 4. Merging Cells (`colspan`, `rowspan`, `headers`)
+
+* **`colspan="N"`:** Merges `N` adjacent cells horizontally across columns within a single row.
+* **`rowspan="N"`:** Merges `N` cells vertically across rows when placed on the top cell of the spanned group (subsequent spanned rows must omit those cells).
+
+### ASCII Merged Header Grid & `headers` Association
+
+```text
++------------------+-----------------------------------+------------------+
+
+|  id="name"       |  id="scores" (colspan="2")        |  id="grade"      |
+|  (rowspan="2")   +-----------------+-----------------+  (rowspan="2")   |
+|                  |  id="midterm"   |  id="final"     |                  |
++------------------+-----------------+-----------------+------------------+
+
+|  <th id="s1">    |  <td headers="scores midterm s1"> |  <td headers...> |
++------------------+-----------------------------------+------------------+
+```
+
+```html
+<table>
+  <caption>Exam Results</caption>
+  <thead>
+    <tr>
+      <th id="name" rowspan="2" scope="col">Student</th>
+      <th id="scores" colspan="2" scope="colgroup">Scores</th>
+      <th id="grade" rowspan="2" scope="col">Final Grade</th>
+    </tr>
+    <tr>
+      <th id="midterm" scope="col">Midterm</th>
+      <th id="final" scope="col">Final</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th id="s1" scope="row">Blendan Smooth</th>
+      <td headers="scores midterm s1">92</td>
+      <td headers="scores final s1">96</td>
+      <td headers="grade s1">A</td>
+    </tr>
+  </tbody>
+</table>
+```
+
+* **When to use `headers`:** In complex tables with multi-level headers or merged cells where `scope` alone cannot unambiguously link headers, give every `<th>` a unique `id` and give each `<td>` (or `<th>`) a **space-separated list of associated `<th>` IDs** in `headers`.
+* **Simplicity Tip:** Whenever possible, favor simpler tables without merged cells—they are far easier for all users and screen readers to understand and less likely to break `tr > *:nth-child()` CSS selectors.
+
+---
+
+## 5. Column Styling (`<colgroup>`, `<col>`) & Painting Order
+
+* `<colgroup>` and its void child `<col>` (which accepts `span="N"`) appear immediately after `<caption>` and before `<thead>`.
+* They carry **no semantic meaning** for accessibility, but allow column-level CSS styling (such as column `width` or `background-color`).
+* Because `<td>` and `<th>` are descendants of `<tr>` (not `<col>`), cells do **not** inherit text styles from `<col>`—only limited properties (like `background`, `width`, `border`, `visibility`) apply, and `<td>`/`<th>` styles always override `<col>` styles.
+
+### ASCII Table CSS Layer Stack
+
+Browsers paint table layers from back to front in this exact order—allowing translucent row striping (`tbody tr:nth-of-type(odd) { background-color: rgba(0 0 0 / 0.1); }`) to blend cleanly over `<colgroup>` column backgrounds:
+
+```text
+Front (Topmost Layer — Drawn Last)
+  ┌─────────────────────────────────────────┐
+  │ 6. Cells (<td>, <th>)                   │  <-- Overrides everything below
+  ├─────────────────────────────────────────┤
+  │ 5. Rows (<tr>)                          │  <-- Translucent row stripes show colgroup
+  ├─────────────────────────────────────────┤
+  │ 4. Row Groups (<thead>, <tbody>, <tfoot>│
+Use code with caution.
+├─────────────────────────────────────────┤
+│ 3. Columns ()                      │
+├─────────────────────────────────────────┤
+│ 2. Column Groups ()           │  <-- Drawn on top of  background
+├─────────────────────────────────────────┤
+│ 1. Table ()                      │
+└─────────────────────────────────────────┘
+Back (Bottom Layer — Drawn First)
+```
+
+6. Responsive Tables & Presentation Rules
+
+• Default Sizing: Tables size to their content by default and are not responsive out of the box (wide tables often need horizontal scroll wrappers or responsive CSS patterns).
+• Preserve Accessibility When Changing CSS display: If you apply CSS display: block, display: flex, or display: grid to <table>, <tr>, <th>, or <td> for responsive mobile layouts, some browsers strip their implicit table semantics from the Accessibility Tree—explicitly restore role="table", role="row", role="columnheader", role="rowheader", and role="cell".
+• Never Use Tables for Non-Tabular Content:
+	• Spreadsheet-style data → Use <table>.
+	• Key-value pairs / slide-style bullet points → Use <dl> (<dt> / <dd>).
+	• Multi-column text or image grids → Use CSS Multi-column, Flexbox, or CSS Grid.
+
+Check Your Understanding
+
+
+Question 1
+
+Which element is used to mark up cells that are headings?
+• <header>
+• <th>
+• <caption>
+
+Question 2
+
+Which information is likely to be suitable for layout with a table?
+• Some scientific terms and their description. (Use <dl>.)
+• Ingredients for a recipe. (Use <ul>.)
+• A spreadsheet of information detailing students and their grades over 3 semesters.
+
+
+
+
+# 12. Forms
+
+> A `<form>` creates an interactive document landmark that collects, validates, and submits user data to a server—often without needing any JavaScript.
+
+---
+
+## Table of Contents
+
+- [Form Submission Architecture](#form-submission-architecture)
+  - [ASCII Form Data & HTTP Flow](#ascii-form-data--http-flow)
+  - [Form & Button Override Attributes](#form--button-override-attributes)
+- [How Values Are Submitted (`<select>`, `<textarea>`, `<input>`)](#how-values-are-submitted-select-textarea-input)
+- [Radio Buttons & Checkboxes](#radio-buttons--checkboxes)
+- [Accessible Labels & Fieldsets (`<label>`, `<fieldset>`, `<legend>`)](#accessible-labels--fieldsets-label-fieldset-legend)
+- [22 Input Types, Dynamic Keyboards & Media Capture](#22-input-types-dynamic-keyboards--media-capture)
+- [Built-in Constraint Validation & CSS UI States](#built-in-constraint-validation--css-ui-states)
+  - [ASCII Validation Pipeline & `validityState` Errors](#ascii-validation-pipeline--validitystate-errors)
+- [Dialog Form Pattern & Void Slash Nuance](#dialog-form-pattern--void-slash-nuance)
+- [Internationalization & UX Best Practices](#internationalization--ux-best-practices)
+- [Check Your Understanding](#check-your-understanding)
+
+---
+
+## Form Submission Architecture
+
+### ASCII Form Data & HTTP Flow
+
+```text
+<form id="signup" action="/submit" method="POST">
+ ├── <fieldset>
+ │    ├── <legend>Group Label</legend>
+ │    └── <label>Field <input name="user" required></label>
+ └── <button type="submit">Send</button>
+</form>
+
+<input name="extra" form="signup">   <-- Linked externally via form="signup"
+
+Submission Pipeline:
+  User clicks Submit
+        │
+        ├──► 1. Check novalidate / formnovalidate
+        │       └── If active, run HTML constraint validation (focuses 1st invalid field)
+        │
+        ├──► 2. Gather name=value pairs from associated controls
+        │       └── Excludes unchecked radios/checkboxes & unclicked buttons
+        │
+        └──► 3. Send via HTTP method:
+                ├── GET    ──► Appends ?key=val query string to action URL
+                ├── POST   ──► Sends data inside HTTP request body (required for sensitive data)
+                └── DIALOG ──► Closes parent <dialog> without clearing or sending data
+```
+
+### Form & Button Override Attributes
+
+* **`action` & `method`:** `action` defaults to the current page URL; `method` defaults to `GET` (use `POST` for passwords or payment data).
+* **External Association (`form="id"`):** Adding `form="formId"` on an input or `<fieldset>` links it to that `<form>` even when placed outside `<form>` in the DOM. Be careful: an empty or wrong `form` value disconnects a control from its parent form.
+* **Submit Buttons:** Either `<input type="submit" value="Send">` or `<button type="submit">Send</button>`. Give a submit button a `name` and `value` if the server needs to know which button triggered submission.
+* **Button Overrides:** `formaction`, `formenctype`, `formmethod`, `formnovalidate`, and `formtarget` on an activated button override the parent `<form>`'s settings.
+* **Disabling Validation:** `novalidate` on `<form>` or `formnovalidate` on a button (useful for "Save Draft" or "Close Dialog" buttons) skips built-in validation.
+
+---
+
+## How Values Are Submitted (`<select>`, `<textarea>`, `<input>`)
+
+* Every submitted field sends its `name` paired with its value:
+  * **Textual `<input>`:** Sends typed text (or empty string `""` if blank). Omit `value` when expecting user entry; always include `value` on non-editable types (`hidden`, `radio`, `checkbox`, `submit`, `button`, `reset`).
+  * **`<textarea>`:** Submits its inner text content.
+  * **`<select>`:** Submits the selected `<option>`'s `value` attribute—or its inner text if `value` is omitted (the first `<option>` is selected by default).
+
+```html
+<form method="GET">
+  <label for="pick">Choose item:</label>
+  <select name="choice" id="pick">
+    <option value="alpha">First Option</option>
+    <option>Second Option</option>
+  </select>
+  <button type="submit">Send</button>
+</form>
+```
+
+---
+
+## Radio Buttons & Checkboxes
+
+* **Radio Buttons (`type="radio"`):**
+  * Sharing the exact same `name` binds radio buttons into a mutually exclusive group where only one option can be selected at a time (never reuse the same `name` across two separate questions).
+  * Only the selected radio button's `name=value` is sent.
+  * `checked` sets the initial selection (matching CSS `:default` permanently, while the active choice matches `:checked`).
+  * Adding `required` to **any one** radio button makes choosing an option mandatory for the entire group.
+* **Checkboxes (`type="checkbox"`):**
+  * Multiple checkboxes can share a `name` and submit multiple `name=value` pairs when checked.
+  * Always set a meaningful `value`—omitting `value` makes every checked box submit `name=on`.
+  * Adding `required` on a checkbox requires **that specific checkbox** alone to be checked.
+
+---
+
+## Accessible Labels & Fieldsets (`<label>`, `<fieldset>`, `<legend>`)
+
+* Every non-button form control must have an associated `<label>` (buttons derive their accessible name from their text or `value`).
+* Clicking anywhere on a `<label>` focuses or toggles its paired control, enlarging the touch/click target. Never place links or other interactive widgets inside a `<label>`.
+* **Group Labeling:** Wrap related radio buttons or checkboxes inside `<fieldset>` with `<legend>` as its first child to provide the group's accessible question/title. Nested `<fieldset>` elements are valid for multi-part surveys, and `<fieldset disabled>` disables all controls inside it.
+
+```html
+<fieldset>
+  <legend>Select preference:</legend>
+  <label><input type="radio" name="pref" value="a" required> Option A</label>
+  <label><input type="radio" name="pref" value="b"> Option B</label>
+</fieldset>
+```
+
+---
+
+## 22 Input Types, Dynamic Keyboards & Media Capture
+
+* **Dynamic Mobile Keyboards:** Out of **22 `<input>` types**, semantic types optimize on-screen mobile keyboards—for instance, `type="tel"` opens a numeric phone keypad, `type="email"` surfaces `@` and `.`, and `type="url"` surfaces `/` (though iOS still omits `:` on default `url` keyboards).
+* **File Uploads & Camera/Mic Capture (`type="file"`):**
+  * **`accept`:** Restricts allowed files using comma-separated MIME wildcards or extensions (e.g., `accept="image/*"`, `accept="audio/*"`, `accept="video/*, .gif"`).
+  * **`capture`:** Enumerated attribute from the Media Capture spec (`user` for front-facing camera/mic, `environment` for rear camera/mic, or bare `capture` to let the user choose).
+
+---
+
+## Built-in Constraint Validation & CSS UI States
+
+### ASCII Validation Pipeline & `validityState` Errors
+
+```text
+Live CSS Pseudo-Classes (Update continuously while typing):
+├── :required / :optional       ──► Presence of `required` attribute
+├── :enabled / :disabled        ──► Interactivity state
+├── :read-write / :read-only    ──► Editable state (`readonly` triggers :read-only)
+├── :valid / :invalid           ──► Live constraint match
+├── :in-range / :out-of-range   ──► `min`, `max`, and `step` bounds
+└── :user-valid / :user-invalid ──► Matches after user interacts & leaves field
+
+Submission-Time Constraint Validation (`ValidityState` flags):
+├── required missing            ──► validityState.valueMissing
+├── type="email" / "url" bad    ──► validityState.typeMismatch
+├── pattern="regex" mismatch    ──► validityState.patternMismatch (ignored if empty & optional)
+├── value < min / > max         ──► validityState.rangeUnderflow / rangeOverflow
+├── value off step (default 1)  ──► validityState.stepMismatch
+└── length < minlength / > max  ──► validityState.tooShort / tooLong
+```
+
+* **Avoid Disabling Submit via CSS:** Rules like `form:invalid [type="submit"] { pointer-events: none; }` are an anti-pattern because users often click Submit to trigger native validation messages.
+* **`maxlength` vs. `<output>` Counter:** Hard `maxlength` truncation frustrates users; pairing `maxlength` with a live `<output>` character counter (excluded from form submission) lets users trim text comfortably.
+* **`pattern` Attribute:** Adds regex validation to types like `tel` (which has no built-in format check) or stricter TLD rules on `email`.
+* **Custom Messages (`setCustomValidity`):** In JS, `control.setCustomValidity("Message")` sets a custom bubble error, **but must be reset to `""`** once valid or submission remains blocked.
+
+---
+
+## Dialog Form Pattern & Void Slash Nuance
+
+* **Closing a `<dialog>` Without Submitting:** Inside a `<dialog>`, a secondary button with `formmethod="dialog"` and `formnovalidate` (plus `aria-label="close"` if labeled visually as `"X"`) closes the modal immediately without validating or erasing user entries.
+* **Trailing Slash on `<input />`:** Void elements in HTML do not require a closing slash (`/>`), which comes from XML/XHTML. Browsers ignore it, Prettier adds it, and the HTML Validator flags a warning. It only causes bugs when placed right after an **unquoted** attribute value without a space (becoming part of the value)—so always quote attributes and stay consistent.
+
+---
+
+## Internationalization & UX Best Practices
+
+* Pair client-side HTML validation with **server-side validation** for security.
+* Show helpful instructions upfront, offer unobtrusive positive feedback, and wait until a user finishes editing a field before displaying errors.
+* **Global Inclusivity:** Design for worldwide name and address variations (single-letter or single-word names, missing postal codes, multi-line or absent street addresses) and include **`autocomplete`** attributes to speed up entry and boost accessibility.
+
+---
+
+## Check Your Understanding
+
+### Question 1
+**How do you cause radio buttons to be part of the same group?**
+Use code with caution.
+• Give them all the same id attribute value.
+• Give them all the same name attribute value.
+• Put them all inside a fieldset.
+
+Question 2
+
+Which HTML element is used to tell the user what this form field is for?
+• <label>
+• <title>
+• <h1>
+
+
+# 13. Images
+
+> Decorative images (like background gradients or section backgrounds) belong in **CSS**. Images that add meaning or context to a document are content and belong in **HTML**.
+>
+> At a minimum, every foreground `<img>` must include **`src`** (the image path/URL) and **`alt`** (alternative text for screen readers, voice assistants, search engines, slow networks, and blocked-image email clients).
+
+---
+
+## Table of Contents
+
+- [Embedding Images & `<figure>` / `<figcaption>`](#embedding-images--figure--figcaption)
+  - [SVG Images & VoiceOver `role="img"` / `role="none"`](#svg-images--voiceover-roleimg--rolenone)
+- [Writing Effective `alt` Descriptions](#writing-effective-alt-descriptions)
+  - [ASCII Decision Flow for `alt` Text](#ascii-decision-flow-for-alt-text)
+- [Responsive Images (`srcset` + `sizes` vs. `<picture>` + `<source>`)](#responsive-images-srcset--sizes-vs-picture--source)
+  - [1. `<img>` with `srcset` and `sizes` (Resolution & Viewport Switching)](#1-img-with-srcset-and-sizes-resolution--viewport-switching)
+  - [2. `<picture>` and `<source>` (Art Direction & Format Switching)](#2-picture-and-source-art-direction--format-switching)
+- [Image Rendering Performance (`loading="lazy"` & Aspect Ratio)](#image-rendering-performance-loadinglazy--aspect-ratio)
+  - [ASCII Cumulative Layout Shift (CLS) Prevention](#ascii-cumulative-layout-shift-cls-prevention)
+- [Other Image Attributes (`ismap` & `<input type="image">`)](#other-image-attributes-ismap--input-typeimage)
+- [Check Your Understanding](#check-your-understanding)
+
+---
+
+## Embedding Images & `<figure>` / `<figcaption>`
+
+```html
+<img src="images/eve.png" alt="Eve">
+```
+
+* **`<svg>` vs. `<img>`:** Inline `<svg>` markup can be embedded directly in HTML, or `.svg` files (and `data:` URIs) can be embedded via `<img src="...">`.
+* **`<figure>` and `<figcaption>`:**
+  * Semantically groups self-contained content—such as an image, code snippet, diagram, or example text—together with its caption as a single unit.
+  * When included, **`<figcaption>` must be either the very first or very last child** inside `<figure>`.
+
+```html
+<figure>
+  <img src="images/architecture.png" alt="Three-tier web architecture diagram">
+  <figcaption>Figure 1: Content, presentation, and behavior layers.</figcaption>
+</figure>
+```
+
+### SVG Images & VoiceOver `role="img"` / `role="none"`
+
+* **Meaningful SVGs (`<img>`):** Due to Safari/VoiceOver bugs with `.svg` files inside `<img>`, always include **`role="img"`** alongside a descriptive `alt`:
+  ```html
+  <img src="switch.svg" alt="light switch" role="img" />
+  ```
+* **Purely Decorative SVGs (`<img>`):** Include an empty `alt=""` **and** **`role="none"`** so assistive technologies skip it completely:
+  ```html
+  <img src="svg/magazine.svg" alt="" role="none" />
+  ```
+
+---
+
+## Writing Effective `alt` Descriptions
+
+### ASCII Decision Flow for `alt` Text
+
+```text
+Does the image convey information not already in the surrounding text?
+ ├── NO (Purely decorative OR already fully explained in adjacent text)
+ │    └── Use alt="" (and role="none" if it is an .svg file)
+ │
+ └── YES ──► What is the image's role in this specific context?
+              ├── UI Icon (e.g., magnifying glass, house, floppy disk)
+              │    └── Describe the ACTION/MEANING ("search", "home", "save")
+              │        (Include a legend if using non-standard icons)
+              │
+              ├── Avatar / Portrait
+              │    ├── Review avatar ──► Name or relevant joke context ("blender")
+              │    └── Bio / Adoption ──► Visually relevant details omitted from text
+              │
+              └── Screenshot / Chart / Graph
+                   └── Convey WHAT IS LEARNED from the data/steps, NOT visual appearance
+```
+
+#### Core Rules for Writing `alt` Text
+1. **Never say *"Image of..."* or *"Screenshot of..."*:** The `<img>` tag already announces to screen readers that the element is an image.
+2. **Context Determines Content:**
+   * A dog photo next to a product review only needs `alt="Fluffy"`.
+   * The exact same dog on an animal shelter adoption page (where breed, age, and sex are already listed in text) needs details relevant to an adopter that aren't in the bio—such as `alt="Fluffy, a tri-color terrier with very short hair, with a tennis ball in her mouth"`—while skipping irrelevant background details like indoor/outdoor setting or leash color.
+3. **Icons Convey Function, Not Appearance:**
+   * Magnifying glass → `alt="search"`, house → `alt="home"`, floppy disk → `alt="save"`. Never rely solely on non-standard icons without a visible legend.
+4. **Screenshots & Graphs Convey Takeaways:**
+   * Omit irrelevant details (such as browser URLs unrelated to the tutorial step) and summarize the core takeaway or action shown.
+   * If the surrounding text already contains the exact instruction (e.g., *"Go to `chrome://version/`"*), use `alt=""` so screen readers don't hear duplicate information.
+5. **Never Omit the `alt` Attribute:** If an image has no `alt` attribute at all, screen readers often read out the raw image filename instead. Always include `alt=""` for decorative images.
+
+---
+
+## Responsive Images (`srcset` + `sizes` vs. `<picture>` + `<source>`)
+
+### 1. `<img>` with `srcset` and `sizes` (Resolution & Viewport Switching)
+* Lets the browser pick the best image file based on device pixel density and viewport width (saving mobile bandwidth while serving crisp assets to high-DPI displays).
+* **`srcset`:** Comma-separated list of `URL descriptor` pairs (e.g., width descriptors `400w`, `800w`, or pixel density descriptors `1x`, `2x`). Takes precedence over `src` when matched.
+* **`sizes`:** Required whenever width descriptors (`w`) are used; specifies media queries and slot widths for each option except the final default fallback.
+
+```html
+<img src="images/eve.png" alt="Eve"
+  srcset="images/eve.png 400w, images/eve-xl.jpg 800w"
+  sizes="(max-width: 800px) 400px, 800px" />
+```
+
+### 2. `<picture>` and `<source>` (Art Direction & Format Switching)
+* Wraps zero or more `<source>` elements plus **one required fallback `<img>`** (which also supplies the `alt` accessible name).
+* `<source>` supports `srcset`, `sizes`, `media` (CSS media queries), `type` (modern image MIME types like `image/avif` or `image/webp`), `width`, and `height`.
+* The browser evaluates `<source>` elements top-to-bottom and picks the first match, falling back to `<img src="...">` if none match.
+
+```html
+<picture>
+  <source srcset="images/eve.png" media="(max-width: 800px)" />
+  <source srcset="images/eve-xl.jpg" />
+  <img src="images/eve.png" alt="Eve" />
+</picture>
+```
+
+---
+
+## Image Rendering Performance (`loading="lazy"` & Aspect Ratio)
+
+### Lazy Loading (`loading="lazy"`)
+* **`loading="eager"` (Default):** Downloads the image immediately during HTML parsing, even if far below the fold.
+* **`loading="lazy"`:** Defers downloading off-screen images until the user scrolls close to them, saving bandwidth and CPU. (If JavaScript is disabled, browsers default to `eager` for security.)
+
+```html
+<img src="switch.svg" alt="light switch" loading="lazy" />
+```
+
+### Aspect Ratio (`width` & `height` Attributes) & Preventing CLS
+
+```text
+WITHOUT width & height attributes:
+  1. HTML parses <img> ──► Browser reserves 0px height (only alt text size)
+  2. Image downloads   ──► Image expands to 112px height ──► Content below JUMPS (CLS!)
+
+WITH unitless width & height attributes (+ CSS max-width: 100% / width: 50%):
+  1. HTML parses <img> ──► Browser calculates 70:112 aspect ratio & reserves exact box
+  2. Image downloads   ──► Image paints cleanly into reserved space ──► ZERO layout shift!
+```
+
+* Always include unitless `width` and `height` attributes on `<img>` (and `<input type="image">`).
+* Even when CSS overrides one dimension (e.g., `max-width: 100%; height: auto;`), the HTML `width` and `height` attributes act as **aspect-ratio hints**, letting the browser reserve the exact vertical space before the image finishes downloading and eliminating **Cumulative Layout Shift (CLS)**.
+
+```html
+<img src="switch.svg" alt="light switch" role="img" width="70" height="112" />
+```
+
+---
+
+## Other Image Attributes (`ismap` & `<input type="image">`)
+
+* **Additional `<img>` Attributes:** `crossorigin`, `decoding`, `referrerpolicy`, and `fetchpriority` (supported in Chromium/Blink browsers).
+* **Server-Side Image Maps (`ismap`):** Boolean attribute used when an `<img>` is nested inside an `<a>` link to send click coordinates to a server (always provide standard accessible links alongside it for users without pointing devices).
+* **Graphical Submit Buttons (`<input type="image">`):** Does **not** use `ismap`—clicking it automatically submits the click's `x` and `y` coordinates as `&name.x=169&name.y=66` (or `&x=169&y=66` if `name` is omitted).
+
+---
+
+## Check Your Understanding
+
+### Question 1
+**What two attributes should a foreground image always have?**
+- [x] **`alt`**
+- [ ] `size`
+- [x] **`src`**
