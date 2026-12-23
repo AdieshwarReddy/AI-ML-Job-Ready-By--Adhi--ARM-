@@ -243,7 +243,7 @@ HTML parsing is extremely forgiving, but relying on browser recovery can cause s
   * **UI widgets (`<input>`):** Most browsers allow only limited styling of widgets and related pseudo-elements.
   * **Raster images (`<img>`):** `height`, `width`, clipping, and CSS filters work easily, but internal appearance cannot be styled.
   * **Scalable Vector Graphics (`<svg>`):** XML-based, infinitely scalable (unless embedding raster images), and fully styleable (depending on how the SVG is embedded).
-
+  
 ```html
 <input type="range">
 <img src="switch.svg" alt="light switch">
@@ -3025,3 +3025,905 @@ WITH unitless width & height attributes (+ CSS max-width: 100% / width: 50%):
 - [x] **`alt`**
 - [ ] `size`
 - [x] **`src`**
+
+
+
+
+# 14. Audio and Video
+
+> HTML provides native **`<audio>`** and **`<video>`** elements for embedding media players directly into web pages—supporting multiple source formats, codecs, still poster frames, WebVTT timed text tracks, and fallback content.
+>
+> **Best Practice:** While `<video>` can technically play audio files, always prefer **`<audio>`** for sound files.
+
+---
+
+## Table of Contents
+
+- [`<audio>` and `<video>` Architecture](#audio-and-video-architecture)
+  - [ASCII Media Element Hierarchy & Playback States](#ascii-media-element-hierarchy--playback-states)
+  - [Single `src` vs. Multiple `<source>` Elements & `codecs`](#single-src-vs-multiple-source-elements--codecs)
+  - [`poster`, Aspect Ratio, `controls`, `autoplay` & `muted`](#poster-aspect-ratio-controls-autoplay--muted)
+- [Timed Text Tracks (`<track>` & WebVTT)](#timed-text-tracks-track--webvtt)
+  - [The 5 Enumerated `kind` Values](#the-5-enumerated-kind-values)
+- [Background Video Considerations & Accessibility](#background-video-considerations--accessibility)
+- [Custom Media Controls (Progressive Enhancement Pattern)](#custom-media-controls-progressive-enhancement-pattern)
+- [Related Web Media APIs](#related-web-media-apis)
+- [Check Your Understanding](#check-your-understanding)
+
+---
+
+## `<audio>` and `<video>` Architecture
+
+### ASCII Media Element Hierarchy & Playback States
+
+```text
+<video controls poster="images/machine.jpg" width="640" height="360">
+ ├── <source src="videos/machines.webm" type="video/webm;codecs=vp8,vorbis">
+ ├── <source src="videos/machines.mp4"  type="video/mp4; codecs=avc1.4d002a">
+ ├── <source src="videos/machines.ogv"  type="video/ogg">
+ ├── <track label="English"  kind="subtitles" srclang="en" src="vtt/subtitles-en.vtt" default />
+ ├── <track label="Français" kind="subtitles" srclang="fr" lang="fr-fr" src="vtt/subtitles-fr.vtt" />
+ └── <p>Fallback content shown if browser does not support &lt;video&gt;</p>
+</video>  <-- Closing </video> (and </audio>) tag is REQUIRED
+
+Video Visual Lifecycle:
+  [Page Loads] ──► Displays `poster` image (or 1st video frame if `poster` omitted)
+       │
+  [User Plays] ──► Video plays (plus selected `<track>` cues rendered via ::cue)
+       │
+  [User Pauses]──► Displays current paused frame (does NOT revert to `poster`)
+```
+
+### Single `src` vs. Multiple `<source>` Elements & `codecs`
+
+* **Shared Attributes (`<audio>` & `<video>`):** `src`, `controls`, `autoplay`, `loop`, `muted`, `preload`, plus global attributes.
+* **`<video>`-Only Attributes:** `height`, `width`, `poster`, and `playsinline`.
+* **Fallback Content:** Always include fallback HTML (such as a link to download or watch the video externally) between the opening and required closing tags for unsupported user agents.
+
+```html
+<!-- Simple single-source video -->
+<video src="videos/machines.webm" poster="images/machine.jpg" controls>
+  <p>Watch <a href="https://youtube.com/link">video on Youtube</a></p>
+</video>
+```
+
+* **Multiple `<source>` Elements:** When `src` is omitted from `<video>` or `<audio>`, nest multiple `<source>` elements so the browser picks the first format it supports:
+  * **`type` attribute:** Tells the browser the container MIME type upfront so it does **not** waste bandwidth downloading files it cannot decode.
+  * **`codecs` parameter:** Appended after a semicolon (`;`) inside `type` to specify exact audio/video encoding for progressive enhancement:
+    * Intuitive syntax: `type="video/webm;codecs=vp8,vorbis"` (VP8 video + Vorbis audio).
+    * Technical syntax: `type="video/mp4; codecs=avc1.4d002a"` (AVC Main Profile Level 4.2).
+
+---
+
+### `poster`, Aspect Ratio, `controls`, `autoplay` & `muted`
+
+1. **`poster` Attribute:**
+   * Displays a static placeholder image while the video downloads and until playback starts.
+   * Once playback starts and is later paused, the `poster` is **not** re-shown.
+2. **Aspect Ratio (`width` & `height`):**
+   * Always define the video's aspect ratio—if the `poster` dimensions differ from the loaded video's dimensions, the page suffers an expensive **reflow and repaint**.
+3. **`controls` (Boolean):**
+   * **Always include `controls`** so users can adjust volume, mute, scrub, toggle captions, and enter fullscreen.
+4. **`autoplay` & `muted` (Booleans):**
+   * Autoplaying media is generally poor UX; most browsers block `autoplay` unless **`muted`** is also present.
+
+---
+
+## Timed Text Tracks (`<track>` & WebVTT)
+
+* Nested inside `<audio>` or `<video>` to attach synchronized text files in **WebVTT (`.vtt`)** format.
+* Must be hosted on the **same origin/domain** as the HTML document unless the `crossorigin` attribute is present.
+* Subtitle/caption appearance can be styled in CSS using the **`::cue`** and **`::cue()`** pseudo-elements.
+
+```html
+<track label="English" kind="subtitles" srclang="en" src="vtt/subtitles-en.vtt" default />
+<track label="Français" kind="subtitles" srclang="fr" lang="fr-fr" src="vtt/subtitles-fr.vtt" />
+```
+
+### The 5 Enumerated `kind` Values
+
+| `kind` Value | Purpose & Accessibility Role |
+| :--- | :--- |
+| `subtitles` | Dialogue transcription and translations (requires `srclang`; `label` appears in the player menu). |
+| `captions` | Dialogue **plus** sound effects and relevant non-speech audio cues (helps Deaf/hard-of-hearing users, users in loud environments, or users without headphones). |
+| `descriptions` | Text descriptions of visual actions/scenes for blind users or screenless devices (e.g., smart speakers). |
+| `chapters` | Chapter titles used by the media player for navigating sections of the media. |
+| `metadata` | Machine-readable timed data intended for scripts (not displayed to users). |
+
+---
+
+## Background Video Considerations & Accessibility
+
+```html
+<video playsinline autoplay loop muted poster="images/machine.jpg" role="none">
+  <source src="videos/machines.webm" type="video/webm">
+  <source src="videos/machines.mp4" type="video/mp4">
+  <source src="videos/machines.ogv" type="video/ogg">
+</video>
+```
+
+* **Decorative Only:** Never convey meaningful information via a background video without giving users full playback controls and captions.
+* **Markup Rules for Purely Decorative Background Video:**
+  * Add **`role="none"`** and omit fallback content so assistive technologies ignore it.
+  * Strip the audio track from the source video files to reduce file size and improve performance.
+* **5-Second Pause Rule:** Accessibility guidelines exempt autoplaying animations lasting **5 seconds or less** from requiring a pause control, **but** any video with `loop` runs indefinitely and therefore **must** provide a way to pause it (such as `controls` or an external pause button when the video sits behind overlaid content).
+
+---
+
+## Custom Media Controls (Progressive Enhancement Pattern)
+
+Follow a **progressive enhancement** workflow so users still have native controls if JavaScript fails to load:
+
+```text
+Progressive Enhancement Flow for Custom Controls:
+  1. Render <audio controls id="myAudio"> in HTML (works without JS!)
+  2. Render custom <button id="playPause" aria-controls="myAudio">
+  3. On JS load: Attach click listener (.play() / .pause())
+  4. Only AFTER custom button is wired up: Remove native `controls` attribute
+```
+
+```html
+<button id="playPause" aria-controls="idOfAudio"
+  data-pause-text="Pause audio"
+  data-play-text="Play audio">Pause audio</button>
+```
+
+```javascript
+const pauseButton = document.getElementById('playPause');
+pauseButton.addEventListener("click", pauseAndPlay, false);
+
+function pauseAndPlay() {
+  const media = document.getElementById(this.getAttribute('aria-controls'));
+
+  if (media.paused) {
+    media.play();
+    this.innerText = this.dataset.pauseText;
+  } else {
+    media.pause();
+    this.innerText = this.dataset.playText;
+  }
+}
+
+// Only remove native controls once custom JS controls are active
+document.querySelector('[aria-controls]').removeAttribute('controls');
+```
+
+---
+
+## Related Web Media APIs
+
+* **`HTMLMediaElement`:** Base DOM interface providing shared properties, methods (`.play()`, `.pause()`), and events inherited by `HTMLVideoElement` and `HTMLAudioElement`.
+* **`TextTrack` API:** Programmatic access to `<track>` cues and subtitle states.
+* **Media Capture and Streams & `MediaDevices` APIs:** Record audio from a microphone or capture a user's screen.
+* **Web Audio API:** Synthesize, process, and manipulate live or pre-recorded audio streams.
+
+---
+
+## Check Your Understanding
+
+### Question 1
+**What is the `<track>` element used for?**
+- [x] **To provide subtitles or captions.**
+- [ ] To store multiple versions of the video for different browsers or devices.
+- [ ] To store information about the length and filesize of the video.
+
+### Question 2
+**What does the `poster` attribute control?**
+- [x] **An image displayed as a still shot before the video is played.**
+- [ ] An intro video.
+- [ ] An image to display if the user's browser doesn't support video.
+
+
+
+* **`Element.attachShadow()` & `ShadowRoot`:** `attachShadow()` lives on the **`Element`** interface and returns a **`ShadowRoot`** (which inherits from `DocumentFragment`) for rendering an encapsulated Shadow DOM tree.
+
+---
+
+### The `Document` & `HTMLDocument` Interfaces
+* **`Document`** inherits from `Node` and represents any loaded web document (HTML, SVG, XML, MathML, etc.), providing quick accessors like `document.body` and `document.styleSheets`.
+* **`HTMLDocument`** exposes HTML-specific document metadata not tied to individual DOM nodes, such as **`Document.location`**, **`Document.lastModified`**, and **`Document.cookie`**.
+* **Related APIs on `Element` / `Document`:** Drag and Drop API and Fullscreen API.
+
+---
+
+### The `Window` Interface
+* Represents the **browser tab/window** containing the `Document` (every tab has its own global `window` object).
+* Use `Window` when querying or controlling the **tab, viewport, or device** rather than the DOM tree itself:
+  * Methods & Properties: `window.resizeTo()`, `window.devicePixelRatio`.
+  * Related Browser APIs: **Web Workers API**, **IndexedDB API**.
+
+---
+
+## Check Your Understanding
+
+### Question 1
+**What does the O in DOM stand for?**
+- [x] **Object.** *(Document Object Model)*
+- [ ] Outer.
+- [ ] Oriented.
+
+### Question 2
+**Which interface can help you to find out information about the tab the content is in?**
+- [x] **`Window`**
+- [ ] `Node`
+- [ ] `Document`
+
+
+
+
+
+
+
+# 17. Focus
+
+> Interactive elements—such as form controls, links (`<a href>`), and buttons—are **focusable and tabbable** by default, placing them in the document's **sequential focus navigation order**. Non-interactive elements are **inert** by default.
+>
+> **Core Rule:** Always provide clear `:focus`, `:focus-visible`, and (optionally) `:focus-within` CSS styles so keyboard users know where focus is, and **never** create a mismatch between visual order and keyboard tab order.
+
+---
+
+## Table of Contents
+
+- [Visual Order vs. Sequential Focus (Tab) Order](#visual-order-vs-sequential-focus-tab-order)
+  - [ASCII Tab Sequence & CSS Reordering Pitfall](#ascii-tab-sequence--css-reordering-pitfall)
+- [Making Inert Elements Focusable / Interactive](#making-inert-elements-focusable--interactive)
+  - [1. `tabindex` (`-1`, `0`, `1+`) & `Document.activeElement`](#1-tabindex--1-0-1--documentactiveelement)
+  - [2. `contenteditable` (Including Nested Editors)](#2-contenteditable-including-nested-editors)
+  - [3. `autofocus` (Why to Avoid It—Except Inside `<dialog>`)](#3-autofocus-why-to-avoid-itexcept-inside-dialog)
+- [Making Interactive Elements Inert / Un-Tabbable](#making-interactive-elements-inert--un-tabbable)
+  - [Comparison Matrix: `tabindex="-1"` vs. `disabled` vs. `inert`](#comparison-matrix-tabindex-1-vs-disabled-vs-inert)
+  - [1. Negative `tabindex` (`tabindex="-1"`)](#1-negative-tabindex-tabindex-1)
+  - [2. `disabled` Attribute (Form Controls Only)](#2-disabled-attribute-form-controls-only)
+  - [3. `inert` Attribute (Global Subtree Freezing)](#3-inert-attribute-global-subtree-freezing)
+- [Check Your Understanding](#check-your-understanding)
+
+---
+
+## Visual Order vs. Sequential Focus (Tab) Order
+
+By default, keyboard navigation (`Tab` forward, `Shift + Tab` backward) follows the **HTML source code order**, which normally matches the visual layout.
+
+### ASCII Tab Sequence & CSS Reordering Pitfall
+
+```text
+1. Natural Order (Good UX — Visual order == DOM order):
+   DOM:    [ Link 1 ] ──► [ Link 2 ] ──► [ Link 3 ]
+   Visual: [ Link 1 ]     [ Link 2 ]     [ Link 3 ]
+   Tab:         1              2              3
+
+2. CSS Visual Reordering (Bad UX — flex-flow: row-reverse / CSS `order`):
+   DOM:    [ Link 1 ] ──► [ Link 2 ] ──► [ Link 3 ]
+   Visual: [ Link 3 ]     [ Link 2 ]     [ Link 1 ]
+   Tab:         3              2              1   <-- Focus jumps erratically!
+
+3. Positive tabindex="1+" (Bad UX — Prioritized separate sequence):
+   Tab Order: [tabindex="1"] ──► [tabindex="2"] ──► [natural / tabindex="0"]
+              (All positive values run FIRST in ascending order, before DOM order)
+```
+
+* CSS layout features—including **Flexbox (`row-reverse`, `order`)**, **CSS Grid**, **positioning**, **transforms**, and **multi-column**—can visually reorder elements without changing the DOM tab sequence.
+* Always test your pages across all viewport sizes using **`Tab`** and **`Shift + Tab`**.
+
+---
+
+## Making Inert Elements Focusable / Interactive
+
+Non-interactive elements can receive focus through `tabindex`, `contenteditable`, `autofocus` (on focusable elements), pointer clicks, or `element.focus()`.
+
+### 1. `tabindex` (`-1`, `0`, `1+`) & `Document.activeElement`
+
+| `tabindex` Value | Focusable via `.focus()` / Click? | Reachable via `Tab` Key? | Order & Best Practice |
+| :--- | :---: | :---: | :--- |
+| **`tabindex="-1"`** | **Yes** | **No** | Programmatic focus only (e.g., modals, drawers, error targets). |
+| **`tabindex="0"`** | **Yes** | **Yes** | Inserted into natural DOM source-order tab sequence. |
+| **`tabindex="1+"`** | **Yes** | **Yes** | Placed in a separate prioritized sequence (`1`, `2`, ...) before `0`. **Avoid.** |
+
+```html
+<!-- Custom button added to natural tab order -->
+<share-action authors="@front-end.social/@estellevw" data-action="click"
+  data-category="web.dev" data-icon="share" data-label="share, mastodon"
+  role="button" tabindex="0">
+  <svg aria-label="share" role="img" xmlns="http://www.w3.org/2000/svg">
+    <use href="#shareIcon" />
+  </svg>
+  <span>Share</span>
+</share-action>
+
+<!-- Drawer focusable programmatically via JS (.focus()), not via Tab -->
+<web-navigation-drawer type="standard" tabindex="-1">
+```
+
+* **Programmatic Focus (`element.focus()`):** Browsers automatically scroll the focused element into view. Avoid `element.focus({ preventScroll: true })`, as focusing off-screen content disorients keyboard users.
+* **Checking Current Focus:** Read the read-only **`Document.activeElement`** property to find whichever element currently holds focus.
+
+---
+
+### 2. `contenteditable` (Including Nested Editors)
+
+* Setting `contenteditable="true"` makes an element editable, focusable, and part of the natural tab order (similar to `tabindex="0"`).
+* **Nested Caveat:** A `contenteditable` element nested inside another `contenteditable` element is focusable **but not tabbable** unless you explicitly add **`tabindex="0"`** to the nested element.
+
+---
+
+### 3. `autofocus` (Why to Avoid It—Except Inside `<dialog>`)
+
+* Global boolean attribute that does **not** make inert elements focusable; instead, on page load, the **first** visible focusable element with `autofocus` (outside a `<dialog>`) receives focus automatically.
+* **Why to Avoid `autofocus` on Regular Pages:**
+  1. Scrolls the page directly to the focused input on load, causing screen reader and small-viewport users to miss preceding instructions or labels.
+  2. Skips earlier interactive elements in the sequential focus order without changing the tab sequence.
+* **The One Valid Exception (`<dialog>`):**
+  * When a `<dialog>` opens, the browser automatically focuses its first focusable element. Add `autofocus` inside `<dialog>` only when you want a **specific** element (other than the first focusable one) to receive initial focus:
+
+```html
+<dialog open>
+  <form method="dialog">
+    <button type="submit" autofocus>close</button>
+  </form>
+</dialog>
+```
+
+---
+
+## Making Interactive Elements Inert / Un-Tabbable
+
+Three distinct attributes remove elements from the keyboard tab sequence—and **they are not interchangeable**:
+
+### Comparison Matrix: `tabindex="-1"` vs. `disabled` vs. `inert`
+
+| Feature / Behavior | `tabindex="-1"` | `disabled` | `inert` |
+| :--- | :---: | :---: | :---: |
+| **Scope** | Global (single element) | Form controls & `<fieldset>` only | Global (element + **entire subtree**) |
+| **Removed from `Tab` key order?** | **Yes** | **Yes** | **Yes** |
+| **Focusable via pointer click or `.focus()`?** | **Yes** | **No** | **No** |
+| **Receives click / input events?** | **Yes** | **No** | **No** |
+| **Submitted with `<form>`?** | Yes (if named) | **No** | Yes (if form control is named) |
+| **Visible in Accessibility Tree (AOM)?** | **Yes** | **Yes** (announced as disabled) | **No** (completely hidden from AOM) |
+| **Default Browser Styling / CSS Selector** | None (`[tabindex="-1"]`) | Light gray UA style + `:disabled` | None (`[inert]` selector only) |
+
+---
+
+### 1. Negative `tabindex` (`tabindex="-1"`)
+* Removes a normally tabbable element (like a link, button, or form input) from the `Tab` sequence, **but** users can still click it with a pointer and scripts can still call `.focus()` on it. It does **not** disable the control.
+
+### 2. `disabled` Attribute (Form Controls Only)
+* Boolean attribute supported **only** on `<button>`, `<input>`, `<optgroup>`, `<option>`, `<select>`, `<textarea>`, form-associated custom elements, and `<fieldset>`.
+* When set on `<fieldset>` or `<optgroup>`, all descendant controls are disabled **except** controls inside the `<fieldset>`'s **first `<legend>`**.
+* Disabled controls cannot be focused, do not receive click events, are excluded from form submission, match CSS `:disabled`, and are re-enabled only by removing the attribute (`element.removeAttribute('disabled')`).
+* Does **not** work on `<form>`, `contenteditable` elements, or elements with `tabindex`.
+
+### 3. `inert` Attribute (Global Subtree Freezing)
+* Global boolean attribute that freezes the element **and all of its descendants**—blocking clicks, keyboard focus, text selection, and **removing the entire subtree from the Accessibility Tree**.
+* Ideal for off-screen drawers, closed modals, or inactive slides.
+* **UX & Accessibility Warning:**
+  * Because `inert` applies **no default visual styling** (unlike `disabled`), never put `inert` on visible content without styling it clearly via CSS (`[inert]`), or sighted screen reader users will see UI elements that their screen reader cannot access.
+  * Never allow focus to move into off-screen content—either make off-screen panels `inert`, or ensure hidden elements (like a *"Skip to content"* link) become visible upon receiving `:focus`.
+
+---
+
+## Check Your Understanding
+
+### Question 1
+**If an element cannot be focused it is described as what?**
+- [x] **Inert.**
+- [ ] Empty.
+- [ ] Hidden.
+
+### Question 2
+**What is true if the element has a `disabled` attribute?**
+- [ ] It is not displayed.
+- [x] **It is unfocusable.**
+- [x] **If it is a form element, it is not submitted.**
+
+
+# 18. Other Inline Text Elements
+
+> HTML was originally designed for sharing technical and academic documents, so it provides a rich set of inline elements for marking up code, machine-readable data, document edits, abbreviations, bidirectional text, ruby pronunciation annotations, and semantic emphasis.
+
+---
+
+## Table of Contents
+
+- [Overview Map of Inline Text Elements](#overview-map-of-inline-text-elements)
+- [1. Code Examples, Machine Data & Technical Writing](#1-code-examples-machine-data--technical-writing)
+  - [`<code>` and `<pre>`](#code-and-pre)
+  - [`<data>` and `<time>`](#data-and-time)
+  - [`<samp>`, `<kbd>`, and `<var>`](#samp-kbd-and-var)
+  - [`<sup>` and `<sub>`](#sup-and-sub)
+  - [Document Edits & Relevance (`<del>`, `<ins>`, `<s>`)](#document-edits--relevance-del-ins-s)
+- [2. Definitions & Internationalization Support](#2-definitions--internationalization-support)
+  - [`<abbr>` and `<dfn>`](#abbr-and-dfn)
+  - [Bidirectional Text (`<bdi>` and `<bdo>`)](#bidirectional-text-bdi-and-bdo)
+  - [Ruby Annotations (`<ruby>`, `<rt>`, `<rp>`)](#ruby-annotations-ruby-rt-rp)
+- [3. Semantic Emphasis vs. Unarticulated Annotations (`<i>`, `<u>`, `<b>`)](#3-semantic-emphasis-vs-unarticulated-annotations-i-u-b)
+  - [Semantic Emphasis (`<em>`, `<mark>`, `<strong>`, `<cite>`)](#semantic-emphasis-em-mark-strong-cite)
+  - [Re-added Elements (`<i>`, `<u>`, `<b>`) vs. `<span>`](#re-added-elements-i-u-b-vs-span)
+- [4. Whitespace & Break Elements (`<br>`, `<hr>`, `<wbr>`)](#4-whitespace--break-elements-br-hr-wbr)
+- [Check Your Understanding](#check-your-understanding)
+
+---
+
+## Overview Map of Inline Text Elements
+
+```text
+Inline & Text-Level HTML Elements
+├── Technical & Machine Data
+│   ├── <code> / <pre><code>     ──► Inline code & multi-line preformatted code blocks
+│   ├── <data value="...">       ──► Machine-readable value translation (non-date/time)
+│   ├── <time datetime="...">    ──► Machine-readable date/time for calendars & SEO
+│   ├── <samp>                   ──► Sample output from a program
+│   ├── <kbd>                    ──► User keyboard, voice, or text-entry input
+│   ├── <var>                    ──► Programming variable or math variable (or MathML)
+│   ├── <sup> / <sub>            ──► Typographical superscript & subscript
+│   └── <del> / <ins> / <s>      ──► Deleted text, inserted text, & no-longer-relevant text
+│
+├── Definitions & Internationalization (i18n)
+│   ├── <abbr> & <dfn>           ──► First-use abbreviation & defining instance of a term
+│   ├── <bdi> & <bdo>            ──► Bidirectional isolation & explicit direction override
+│   └── <ruby> (<rt>, <rp>)      ──► Pronunciation annotations (East Asian, Hebrew, Arabic, etc.)
+│
+├── Emphasis & Annotations
+│   ├── <em>, <strong>, <mark>   ──► Stress emphasis, strong importance, & search/context highlight
+│   └── <i>, <u>, <b>, <span>    ──► Idiomatic/foreign, misspelled/annotated, attention, generic
+│
+└── Void Whitespace & Breaks (No closing tag, no children)
+    ├── <br>                     ──► Meaningful line break (poems, addresses)
+    ├── <hr>                     ──► Thematic break / separator (implicit role="separator")
+    └── <wbr>                    ──► Optional line-break opportunity without adding a hyphen
+```
+
+---
+
+## 1. Code Examples, Machine Data & Technical Writing
+
+### `<code>` and `<pre>`
+* **`<code>`:** Marks up inline code snippets (displayed in monospace font by default).
+* **`<pre><code>`:** For multi-line code blocks, nest `<code>` inside `<pre>` to preserve whitespace and line breaks.
+
+```html
+<p>Inline binary: <code>01000011 01101111</code></p>
+
+<pre><code>function greet() {
+  return "Hello, world!";
+}</code></pre>
+```
+
+### `<data>` and `<time>`
+* **`<data value="...">`:** Links human-readable text to a machine-readable translation in `value`.
+* **`<time datetime="...">`:** Must be used instead of `<data>` whenever the value is a **date or time**; `datetime` exposes a machine-readable timestamp for calendars and search engines.
+
+### `<samp>`, `<kbd>`, and `<var>`
+* **`<samp>`:** Encloses sample or quoted **output** from a computer program (rendered in monospace by default).
+* **`<kbd>`:** Represents **user input** from a keyboard, voice command, or other text-entry device.
+* **`<var>`:** Marks up a **programming variable** or **mathematical variable** (rendered in italics by default). For complex mathematical notation, use **MathML**.
+
+### `<sup>` and `<sub>`
+* **`<sup>` (Superscript):** Raised smaller text for typographical conventions (such as exponents like $a^2 + b^2 = c^2$).
+* **`<sub>` (Subscript):** Lowered smaller text for typographical conventions (such as chemical formulas like $\text{H}_2\text{O}$).
+
+### Document Edits & Relevance (`<del>`, `<ins>`, `<s>`)
+* **`<del>`:** Marks text **removed/deleted** from a document. Supports optional `cite` (URL explaining the edit) and `datetime` (machine-readable timestamp).
+* **`<ins>`:** Marks text **added/inserted** into a document. Also supports optional `cite` and `datetime`.
+* **`<s>` (Strikethrough):** Indicates content that is **no longer accurate or relevant**, without implying a document revision/deletion.
+
+---
+
+## 2. Definitions & Internationalization Support
+
+### `<abbr>` and `<dfn>`
+* **`<abbr>` (Abbreviation / Acronym):**
+  * Spell out the full term in plain text on its **first occurrence**, followed by the shortened form wrapped in `<abbr>` **on that first occurrence only**.
+  * The `title` attribute is neither required nor helpful.
+  * Skip `<abbr>` for terms already universally familiar to your audience (such as HTML and CSS in a web development course).
+* **`<dfn>` (Definition):**
+  * Identifies the defining instance of a **non-abbreviation term** within its surrounding explanatory sentence/paragraph.
+  * Include `lang` whenever the defined term is in a different language than the surrounding text.
+
+### Bidirectional Text (`<bdi>` and `<bdo>`)
+
+```text
+Bidirectional Text Control:
+├── <bdi> (Bidirectional Isolate)  ──► Isolates text of unknown directionality (e.g., user names)
+│                                      so its punctuation/characters don't scramble surrounding text
+└── <bdo dir="rtl|ltr"> (Override) ──► Explicitly overrides the Unicode bidirectional algorithm
+                                       to force text rendering in a specific direction
+```
+
+### Ruby Annotations (`<ruby>`, `<rt>`, `<rp>`)
+* **`<ruby>`:** Container for small pronunciation or reading annotations placed above or beside base characters (used in Korean, Chinese, Japanese, Hebrew, Arabic, and Vietnamese).
+* **`<rt>` (Ruby Text):** Contains the actual pronunciation/annotation text.
+* **`<rp>` (Ruby Parenthesis):** Wraps fallback opening/closing parentheses (`<rp>(</rp>...<rp>)</rp>`) shown **only** by browsers lacking `<ruby>` support (hidden automatically in all modern evergreen browsers).
+
+```html
+<ruby>
+  漢 <rp>(</rp><rt>Kan</rt><rp>)</rp>
+  字 <rp>(</rp><rt>ji</rt><rp>)</rp>
+</ruby>
+```
+
+---
+
+## 3. Semantic Emphasis vs. Unarticulated Annotations (`<i>`, `<u>`, `<b>`)
+
+### Semantic Emphasis (`<em>`, `<mark>`, `<strong>`, `<cite>`)
+Always choose elements based on **semantic purpose**, not visual styling:
+* **`<em>`:** Stress emphasis that changes the meaning of a sentence. Can be **nested** for stronger levels of emphasis, and informs auditory user agents (screen readers, Siri, Alexa) to vocalize stress.
+* **`<mark>`:** Highlights text relevant to the user's current context (such as matching search keywords in search results) without altering the author's original emphasis.
+* **`<strong>`:** Marks text of **strong importance** (typically rendered in bold).
+* **`<cite>`:** Marks the title of a creative work (book, article, film, software) or an abbreviated reference/ISBN.
+
+### Re-added Elements (`<i>`, `<u>`, `<b>`) vs. `<span>`
+Three elements were once deprecated and later re-introduced with narrow semantic roles—use them sparingly and never purely for CSS styling:
+
+| Element | Intended Semantic Purpose | Default Style & Notes |
+| :--- | :--- | :--- |
+| **`<i>`** | Text set off in an alternate voice/mood: **technical terms, foreign words** (pair with `lang`), **inner thoughts, ship names, taxonomic designations**. | Italic by default (override `font-style: normal` if glyphs lack italic variants). Never use just to italicize text. |
+| **`<u>`** | **Unarticulated non-textual annotation**, such as flagging **deliberately misspelled words** (`<p>I always spell <u>licence</u> wrong</p>`). | Underlined by default (can be styled with a red wavy underline). |
+| **`<b>`** | **Last-resort** element to draw attention to keywords without conveying extra importance or emphasis. | Bold by default; use only when no other semantic element fits. |
+| **`<span>`** | Generic inline container with **zero semantic meaning**. | No default styling; used purely as a hook for CSS or JS. |
+
+---
+
+## 4. Whitespace & Break Elements (`<br>`, `<hr>`, `<wbr>`)
+
+All three are **void elements**—they cannot have child nodes or text and have **no closing tag**:
+
+1. **`<br>` (Line Break):** Inserts a meaningful carriage return within a single text block, such as poetry or a physical address (never use `<br>` to separate paragraphs):
+   ```html
+   <address>
+     Machine Learning Workshop<br />
+     100 Google Drive <br />
+     Mountain View, CA 94040
+   </address>
+   ```
+2. **`<hr>` (Horizontal Rule):** Represents a **thematic break** or separator between tangential sections (implicit ARIA role **`separator`**).
+3. **`<wbr>` (Word Break Opportunity):** Advises the browser where it may optionally wrap a long unspaced string (like a long URL or binary bytecode) if it would otherwise overflow its container—**without inserting a hyphen**:
+   ```html
+Use code with caution.
+   ```
+
+Check Your Understanding
+
+
+Question 1
+
+Which element should be used to display a code sample?
+• <data>
+• <kbd>
+• <code>
+
+Question 2
+
+What is the <ruby> element used for?
+• To highlight the contents of the element. (Use <mark>.)
+• For annotations used in some languages.
+• To contain decorative elements.
+
+
+# 19. Details and Summary
+
+> Native HTML disclosure widgets (`<details>` and `<summary>`) provide built-in expanding and collapsing content—such as FAQ accordions and collapsible tables of contents—with **zero JavaScript** required.
+>
+> Fully supported across modern browsers since **January 2020**, they replace legacy jQuery accordions and hidden-checkbox CSS hacks with accessible, semantic markup.
+
+---
+
+## Table of Contents
+
+- [Disclosure Widget & Accordion Architecture](#disclosure-widget--accordion-architecture)
+  - [ASCII Closed vs. Open State Diagram](#ascii-closed-vs-open-state-diagram)
+  - [Legacy CSS Checkbox Hack vs. Semantic `<details>`](#legacy-css-checkbox-hack-vs-semantic-details)
+- [1. Toggling Visibility with the `open` Attribute](#1-toggling-visibility-with-the-open-attribute)
+  - [Browser Find-in-Page (`Ctrl+F` / `Cmd+F`) Behavior](#browser-find-in-page-ctrlf--cmdf-behavior)
+  - [Permitted Content Inside `<summary>`](#permitted-content-inside-summary)
+- [2. Styling the Disclosure Marker (`::marker` vs. `::before`)](#2-styling-the-disclosure-marker-marker-vs-before)
+- [3. Error Handling & Nested Interactive Elements](#3-error-handling--nested-interactive-elements)
+- [4. The `HTMLDetailsElement` JavaScript API (`open` & `toggle` Event)](#4-the-htmldetailselement-javascript-api-open--toggle-event)
+- [Check Your Understanding](#check-your-understanding)
+
+---
+
+## Disclosure Widget & Accordion Architecture
+
+### ASCII Closed vs. Open State Diagram
+
+```text
+1. COLLAPSED STATE (<details> — `open` attribute omitted):
+   ┌──────────────────────────────────────────────────────────┐
+   │ ▶ What is Machine Learning Workshop?   <-- <summary>     │
+   └──────────────────────────────────────────────────────────┘
+   (Sibling content inside <details> is hidden from view)
+
+        │  User clicks/taps <summary>, or presses Enter / Space
+        ▼  Browser automatically adds boolean `open` attribute
+
+2. EXPANDED STATE (<details open> — `open` attribute present):
+   ┌──────────────────────────────────────────────────────────┐
+   │ ▼ What is Machine Learning Workshop?   <-- <summary>     │
+   ├──────────────────────────────────────────────────────────┤
+   │   A hands-on training course for       <-- Revealed      │
+   │   self-aware machines.                     content       │
+   └──────────────────────────────────────────────────────────┘
+```
+
+### Legacy CSS Checkbox Hack vs. Semantic `<details>`
+* Before `<details>` and `<summary>` gained universal browser support in January 2020, developers built JavaScript-free accordions by pairing a `<label>` with a hidden `<input type="checkbox">` and toggling `display: block` on an adjacent `<div>`:
+
+```css
+/* Legacy pre-2020 CSS checkbox hack (No longer needed!) */
+#FAQ [type="checkbox"] + div.answer {
+  display: none;
+}
+#FAQ [type="checkbox"]:checked + div.answer {
+  display: block;
+}
+```
+
+* Today, stacking multiple `<details>` elements (each with a `<summary>` first child) creates a clean, semantic, keyboard-accessible FAQ accordion out of the box.
+
+---
+
+## 1. Toggling Visibility with the `open` Attribute
+
+* **`<details>`:** The disclosure widget container.
+* **`<summary>`:** Must be the **first child** of `<details>`. Always remains visible and acts as a button toggling the visibility of its sibling content inside `<details>`.
+* **`open` (Boolean Attribute):**
+  * **Omitted (default):** Only `<summary>` is visible on page load.
+  * **Present (`<details open>`):** All contents inside `<details>` render expanded on page load.
+  * Because the browser adds and removes `open` automatically on interaction, CSS can target `details[open]` to style expanded states.
+
+```html
+<details open>
+  <summary>Expanded by default</summary>
+  <p>This content is visible immediately when the page loads.</p>
+</details>
+
+<details>
+  <summary>Collapsed by default</summary>
+  <p>This content stays hidden until the user activates the summary.</p>
+</details>
+```
+
+### Browser Find-in-Page (`Ctrl+F` / `Cmd+F`) Behavior
+* In **Chrome and Edge**, searching for text hidden inside a collapsed `<details>` automatically expands that `<details>` element to reveal the match.
+* In **Firefox and Safari**, collapsed `<details>` content is not expanded by in-page search.
+
+### Permitted Content Inside `<summary>`
+* `<summary>` can contain **plain text**, **phrasing (inline) content**, or **heading content** (`<h1>`–`<h6>`).
+
+---
+
+## 2. Styling the Disclosure Marker (`::marker` vs. `::before`)
+
+* By default, browsers render a small rotating disclosure triangle at the `inline-start` side of `<summary>` using the **`::marker`** pseudo-element.
+* Like `<li>`, `<summary>` supports CSS `list-style` properties (`list-style-type`, `list-style-image`, `list-style: none`), and can be targeted via `details summary::marker`.
+* **Custom `::before` Icon Pattern:** Because `::marker` accepts only a limited set of CSS properties, developers often hide the default marker (`list-style: none`) and replace it with an easier-to-style **`::before`** pseudo-element (such as `+` when closed and `-` when `[open]`, or a smooth CSS rotation transition). Always keep a visible indicator so sighted users know `<summary>` is interactive.
+
+```css
+details summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+details summary::before {
+  content: "+ ";
+}
+
+details[open] summary::before {
+  content: "- ";
+}
+```
+
+---
+
+## 3. Error Handling & Nested Interactive Elements
+
+* **Missing `<summary>`:** If you omit `<summary>` inside `<details>`, the browser automatically generates a fallback shadow-root summary with a triangle marker and the label `"details"` (which cannot be targeted by author `summary` CSS rules).
+* **Misplaced `<summary>`:** If `<summary>` is not placed as the first child of `<details>`, browsers still hoist and display it as the toggle header, though keeping it first is required by the spec.
+* **Safari Focus Note:** Safari historically does not include `<details>`/`<summary>` in the default keyboard tab order unless configured.
+* **Avoid Nesting Interactive Elements Inside `<summary>`:** Placing `<a>` links or `<label>` controls inside `<summary>` produces inconsistent cross-browser behavior (some browsers add inner links to tab order while others skip them; clicking a nested `<label>` may focus the input only or also toggle `<details>`).
+* **Custom Use Cases (e.g., Tooltips):** If you repurpose `<details>`/`<summary>` for non-standard patterns like tooltips, ensure full keyboard and ARIA accessibility is preserved.
+
+---
+
+## 4. The `HTMLDetailsElement` JavaScript API (`open` & `toggle` Event)
+
+`HTMLDetailsElement` inherits from `HTMLElement` and adds:
+1. **`detailsElement.open`:** Boolean property reflecting the `open` HTML attribute (`true` when expanded, `false` when collapsed).
+2. **`toggle` event:** Fired whenever `<details>` switches between open and closed states.
+
+### Exclusive Accordion Script (Closing Other Open Items)
+JavaScript is only needed if you want opening one `<details>` item to automatically close all other open `<details>` items:
+
+```javascript
+const allDetails = document.querySelectorAll('details');
+
+allDetails.forEach((targetDetail) => {
+  targetDetail.addEventListener('toggle', () => {
+    if (targetDetail.open) {
+      allDetails.forEach((detail) => {
+        if (detail !== targetDetail) {
+          detail.removeAttribute('open');
+        }
+      });
+    }
+  });
+});
+```
+
+---
+
+## Check Your Understanding
+
+### Question 1
+**The `<summary>` must be the first child of which element?**
+- [ ] `<fieldset>`
+- [x] **`<details>`**
+- [ ] `<p>`
+
+
+# 20. Dialog
+
+> The semantic HTML **`<dialog>`** element creates native modal or non-modal dialog boxes with built-in semantics, keyboard interactions, focus management, and the **`HTMLDialogElement`** DOM interface.
+>
+> **UX Caution:** Modal dialogs interrupt users and force them to focus exclusively on the dialog while ignoring the rest of the page—use them deliberately and sparingly.
+
+---
+
+## Table of Contents
+
+- [Modal vs. Non-Modal Dialogs](#modal-vs-non-modal-dialogs)
+  - [ASCII Modal vs. Non-Modal Architecture & Lifecycle](#ascii-modal-vs-non-modal-architecture--lifecycle)
+  - [Comparison Matrix: `.showModal()` vs. `.show()` / `open` Attribute](#comparison-matrix-showmodal-vs-show--open-attribute)
+- [1. Modal Dialogs (`dialog.showModal()` & `::backdrop`)](#1-modal-dialogs-dialogshowmodal--backdrop)
+- [2. Non-Modal Dialogs (`dialog.show()` & `open` Attribute)](#2-non-modal-dialogs-dialogshow--open-attribute)
+- [3. Closing a Dialog & `returnValue` (With or Without JavaScript)](#3-closing-a-dialog--returnvalue-with-or-without-javascript)
+  - [`autofocus` Behavior Inside `<dialog>`](#autofocus-behavior-inside-dialog)
+  - [Progressive Enhancement with `open` + `.close()`](#progressive-enhancement-with-open--close)
+- [4. Accessibility, `tabindex`, ARIA Roles & Default CSS](#4-accessibility-tabindex-aria-roles--default-css)
+- [Check Your Understanding](#check-your-understanding)
+
+---
+
+## Modal vs. Non-Modal Dialogs
+
+### ASCII Modal vs. Non-Modal Architecture & Lifecycle
+
+```text
+1. MODAL DIALOG (Opened via dialog.showModal()):
+   ┌──────────────────────────────────────────────────────────────┐
+   │  ::backdrop (Semi-transparent overlay; style via ::backdrop) │
+   │  [Rest of page is automatically INERT — no clicks or Tab]    │
+   │                                                              │
+   │         ┌──────────────────────────────────────────┐         │
+   │         │ <dialog open> (Focus trapped inside)     │         │
+   │         │  • Tab cycles ONLY within dialog         │         │
+   │         │  • Closes via: Esc, method="dialog",     │         │
+   │         │    or dialog.close()                     │         │
+   │         └──────────────────────────────────────────┘         │
+   └──────────────────────────────────────────────────────────────┘
+          │
+          ▼  On Close: Focus automatically returns to trigger element!
+
+2. NON-MODAL DIALOG (Opened via dialog.show() or <dialog open>):
+   ┌──────────────────────────────────────────────────────────────┐
+   │  [Rest of page remains ACTIVE & interactive; NO ::backdrop]  │
+   │  • Esc key does NOT close non-modal dialogs                  │
+   │  • Always include a visible, focusable close button inside   │
+   │         ┌──────────────────────────────────────────┐         │
+   │         │ <dialog open> (Modeless / Non-modal)     │         │
+   │         └──────────────────────────────────────────┘         │
+   └──────────────────────────────────────────────────────────────┘
+```
+
+### Comparison Matrix: `.showModal()` vs. `.show()` / `open` Attribute
+
+| Feature / Behavior | `dialog.showModal()` (Modal) | `dialog.show()` or `<dialog open>` (Non-Modal) |
+| :--- | :---: | :---: |
+| **Background Page State** | Automatically **`inert`** (deactivated & unclickable; no explicit `inert` attribute added to DOM) | Remains fully active and interactive |
+| **`::backdrop` Overlay** | **Yes** (styleable via `dialog::backdrop`) | **No** |
+| **Focus Trapping** | **Yes** (`Tab` cycles strictly inside `<dialog>`) | **No** (`Tab` can move back out into the page) |
+| **Closes on `Escape` Key?** | **Yes** | **No** |
+| **Focus Restoration on Close** | Returns focus to the element that opened it | Returns focus to opener (if closed from outside, UX is jarring—keep close button inside) |
+| **`dialog.open` Property** | `true` | `true` |
+
+---
+
+## 1. Modal Dialogs (`dialog.showModal()` & `::backdrop`)
+
+The **`HTMLDialogElement`** interface inherits from `HTMLElement` and provides three core methods:
+
+```javascript
+dialog.show();      // Opens the dialog as non-modal
+dialog.showModal(); // Opens the dialog as a modal
+dialog.close();     // Closes the dialog
+```
+
+* **Inert Background:** Calling `.showModal()` renders everything outside `<dialog>` inert (behaving as if `pointer-events: none` and `inert` were applied—even the button that opened the dialog cannot be clicked).
+* **Focus Management:**
+  * On open, focus moves to the **first focusable element** in sequential tab order inside `<dialog>` (unless another element inside `<dialog>` has `autofocus`).
+  * Repeatedly pressing `Tab` cycles exclusively through elements inside `<dialog>`.
+  * On close, focus returns automatically to the element that triggered the dialog.
+  * **Best Practice:** Avoid opening dialogs automatically without a user action. If you must, manually restore focus to the user's previous location if they dismiss the dialog without interacting.
+* **Styling `::backdrop`:**
+  * Displayed **only** when `<dialog>` is opened via `.showModal()`.
+  * Note that the `::backdrop` pseudo-element also matches backdrops created by the **Fullscreen API** (e.g., letterboxed areas around a fullscreen `<video>`).
+
+```css
+dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(2px);
+}
+```
+
+---
+
+## 2. Non-Modal Dialogs (`dialog.show()` & `open` Attribute)
+
+* Calling **`dialog.show()`**—or adding the boolean **`open`** attribute directly in HTML (`<dialog open>`)—opens a **non-modal (modeless)** dialog.
+* Users can continue interacting with the rest of the page, there is no `::backdrop`, and pressing `Escape` will **not** close it.
+* **Visible Close Button Required:** Although the HTML spec does not strictly require a close button, **always include a visible, focusable close button inside the `<dialog>`** for usability and accessibility (placing a close control outside the dialog creates a jarring focus jump when closed).
+
+---
+
+## 3. Closing a Dialog & `returnValue` (With or Without JavaScript)
+
+There are **three ways** to close a modal `<dialog>`:
+1. Pressing the **`Escape`** key (modal dialogs only).
+2. Calling **`dialog.close()`** in JavaScript.
+3. Submitting a `<form>` inside `<dialog>` with **`method="dialog"`** (or clicking a submit button with **`formmethod="dialog"`**)—requiring **zero JavaScript**.
+
+```html
+<dialog open>
+  <form method="dialog">
+    <button type="submit" name="toasty" autofocus>close</button>
+  </form>
+</dialog>
+```
+
+* **How `method="dialog"` Works:**
+  * Fires a `submit` event and runs constraint validation (unless `novalidate` or `formnovalidate` is set).
+  * **Preserves** all user-entered form data without clearing it or sending an HTTP request, and closes the `<dialog>`.
+  * Sets **`dialog.returnValue`** to the `name` attribute (if present) of the submit button used to close the form (e.g., `"toasty"` in the snippet above; `dialog.close('customValue')` can also pass a return value in JS).
+
+### `autofocus` Behavior Inside `<dialog>`
+* If `<dialog open>` is present on initial page load, `autofocus` focuses that element on load; otherwise, it receives focus when the dialog opens.
+* **Caution:** Adding `autofocus` to a control further down inside `<dialog>` skips any focusable elements preceding it in tab order—use it thoughtfully.
+
+### Progressive Enhancement with `open` + `.close()`
+* While JavaScript is normally used to open dialogs, you can ship `<dialog open>` in HTML and immediately call `dialog.close()` when JavaScript loads so the dialog content remains accessible even if JavaScript fails to execute.
+
+---
+
+## 4. Accessibility, `tabindex`, ARIA Roles & Default CSS
+
+* **Never Add `tabindex` to `<dialog>`:** The `<dialog>` container itself is not an interactive control and should not receive focus; focus belongs on the interactive controls inside it.
+* **ARIA Roles & Accessible Name:**
+  * Implicit ARIA role is **`dialog`**.
+  * If the dialog is an urgent confirmation or alert requiring immediate user response, add **`role="alertdialog"`**.
+  * Always give `<dialog>` an accessible name—preferably via **`aria-labelledby="headingId"`** referencing a visible heading inside the dialog (or `aria-label`).
+* **User-Agent CSS Defaults:**
+  * Firefox, Chrome, and Edge apply `color: CanvasText; background-color: Canvas;`.
+  * Safari applies `color: black; background-color: white;`.
+  * **Inheritance Gotcha:** Text `color` inside `<dialog>` inherits from `<dialog>`'s user-agent stylesheet rather than `<body>` or `:root`, whereas `background-color` is not inherited.
+
+---
+
+## Check Your Understanding
+
+### Question 1
+**How do you style the area behind the dialog?**
+- [ ] With the `background` property.
+- [x] **With the `::backdrop` pseudo-element.**
+- [ ] With the `::background` pseudo-element.
+
+
+
+
+
+Summary of What You've Completed (Modules 00–20)
+
+• Foundations & Structure (00–05): DOM vs. CSSOM vs. AOM, <!DOCTYPE html>, lang, <head> metadata, semantic landmarks (<header>, <nav>, <main>, <article>, <section>, <aside>, <footer>), and heading hierarchies (<h1>–<h6>).
+• Attributes, Text & Links (06–08): Boolean vs. enumerated attributes, global attributes (id, class, tabindex, role, contenteditable, data-*), quotations/citations (<blockquote>, <q>, <cite>), character entities, and hyperlink schemes/targets (href, download, target, rel, ping).
+• Grouping & Data (09–11): Ordered/unordered/description lists (<ul>, <ol>, <dl>), accessible navigation patterns (skip links, breadcrumbs, aria-current="page"), and data tables (<caption>, <thead>/<tbody>/<tfoot>, scope, headers, colspan/rowspan, <colgroup>).
+• Forms & Media (12–14): Form submission (GET, POST, DIALOG), labels/fieldsets, radio/checkbox grouping, 22 input types, native constraint validation (ValidityState), responsive images (srcset/sizes, <picture>), lazy loading, CLS prevention, and <audio>/<video> with WebVTT <track> captions.
+• Advanced HTML & APIs (15–20): Web Components (<template>, <slot>, Shadow DOM, :host, ::slotted(), ::part()), DOM element interfaces (HTMLElement, Node, Document, Window), keyboard focus/tab order (inert vs. disabled), inline technical/i18n elements (<code>, <time>, <ruby>, <bdi>), <details>/<summary>, and <dialog>.
