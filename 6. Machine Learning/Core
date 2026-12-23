@@ -15,4 +15,4 @@ Core
 [ ] Regularization and bias-variance trade-off
 [ ] Cross-validation and hyperparameter tuning
 [ ] Evaluation metrics and data leakage
-[ ] Scikit-learn pipelines
+[ ] Scikit-learn pipelines,numpy,pandas,scikit_learn,Scipy,Liner algebra,statistics,visualization
