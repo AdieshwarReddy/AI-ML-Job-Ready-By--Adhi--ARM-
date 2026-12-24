@@ -11,3 +11,3083 @@ Foundation
 [ ] ACID properties and transactions
 [ ] Indexes and query optimization
 [ ] SQL vs NoSQL
+
+
+ASCII
+====================================================================================================
+                      0 TO JOB-READY: SQL & DATABASES SYSTEM ARCHITECTURE
+====================================================================================================
+
+  [1. DATABASE DESIGN & NORMALIZATION] ---> Structuring clean tables (1NF -> 3NF, PK/FK)
+                |
+                v
+  [2. QUERYING BASICS] -------------------> SELECT, WHERE, ORDER BY, LIMIT (Filtering raw rows)
+                |
+                v
+  [3. AGGREGATIONS & GROUPING] -----------> COUNT/SUM/AVG + GROUP BY + HAVING (Business metrics)
+                |
+                v
+  [4. MULTI-TABLE COMBINATIONS] ----------> INNER/LEFT JOIN + Subqueries (Connecting entities)
+                |
+                v
+  [5. ADVANCED ANALYTICS] ----------------> CTEs (WITH) + Window Functions (RANK, LAG, SUM OVER)
+                |
+                v
+  [6. PRODUCTION RELIABILITY & SPEED] ----> ACID Transactions + B-Tree Indexes + EXPLAIN ANALYZE
+                |
+                v
+  [7. SYSTEM ARCHITECTURE CHOICE] --------> SQL (Relational/ACID) vs NoSQL (Document/Vector/Key-Value)
+====================================================================================================
+Use code with caution.
+
+📖 SQL Chapter 1: Database Design & Normalization (The Foundation)
+
+
+The Story (The "Why")
+
+Before writing a single query, imagine storing all company data in one giant spreadsheet: every time customer Rohan places an order, you repeat his name, email, and city. When Rohan changes his email, you update 1 row and forget 14 others—now your database lies!
+
+📍 Exact Placement Rule
+
+• Where in System: Happens first when designing schemas (schema.sql or SQLAlchemy models) in PostgreSQL/MySQL.
+• Core Rules (1NF → 3NF):
+	• 1NF: Every cell holds one atomic value (no comma-separated lists like "Laptop, Mouse").
+	• 2NF: Every non-key column depends on the entire Primary Key (PK).
+	• 3NF: No transitive dependencies (store city in a users table, not duplicated inside orders). Connect tables using Foreign Keys (FK).
+sql
+CREATE TABLE users (
+    user_id INT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    plan VARCHAR(50) NOT NULL
+);
+
+CREATE TABLE orders (
+    order_id INT PRIMARY KEY,
+    user_id INT REFERENCES users(user_id),
+    amount DECIMAL(10, 2) NOT NULL,
+    order_date DATE NOT NULL
+);
+
+INSERT INTO users VALUES (1, 'Rohan', 'Pro'), (2, 'Priya', 'Basic'), (3, 'Ananya', 'Pro');
+INSERT INTO orders VALUES 
+    (101, 1, 2500.00, '2026-12-01'),
+    (102, 1, 4500.00, '2026-12-15'),
+    (103, 2, 500.00,  '2026-12-18');
+Use code with caution.
+
+📖 SQL Chapter 2: SELECT, WHERE, and ORDER BY
+
+
+The Story (The "Why")
+
+Your database has 10 million orders, and your manager wants to inspect only high-value orders above ₹1,000, sorted from newest to oldest.
+
+📍 Exact Placement Rule
+
+• Logical Execution Order (Interview Favorite!): SQL writes SELECT first, but the database executes in this exact order:
+FROM → WHERE → SELECT → ORDER BY → LIMIT.
+sql
+SELECT order_id, user_id, amount, order_date
+FROM orders
+WHERE amount > 1000
+ORDER BY order_date DESC
+LIMIT 5;
+Use code with caution.
+
+🖥️ Exact Console Output
+
+text
+order_id | user_id | amount  | order_date
+---------+---------+---------+-----------
+102      | 1       | 4500.00 | 2026-12-15
+101      | 1       | 2500.00 | 2026-12-01
+Use code with caution.
+
+📖 SQL Chapter 3: Aggregate Functions, GROUP BY, and HAVING
+
+
+The Story (The "Why")
+
+Individual rows don't tell leadership how the business is performing. They ask: "Which users have spent more than ₹3,000 in total?"
+
+📍 Exact Placement Rule
+
+• WHERE vs HAVING (Critical Rule):
+	• Use WHERE to filter raw rows before grouping.
+	• Use HAVING to filter aggregated groups after GROUP BY.
+	• Every non-aggregated column in SELECT must appear in GROUP BY.
+sql
+SELECT 
+    user_id,
+    COUNT(order_id) AS total_orders,
+    SUM(amount) AS total_spent,
+    ROUND(AVG(amount), 2) AS avg_order_value
+FROM orders
+WHERE order_date >= '2026-12-01'      -- Filters rows BEFORE grouping
+GROUP BY user_id
+HAVING SUM(amount) > 3000;            -- Filters groups AFTER aggregation
+Use code with caution.
+
+user_id | total_orders | total_spent | avg_order_value
+--------+--------------+-------------+----------------
+1       | 2            | 7000.00     | 3500.00
+Use code with caution.
+
+📖 SQL Chapter 4: JOINs and Subqueries
+
+
+The Story (The "Why")
+
+Because we normalized our database in Chapter 1, orders only holds user_id = 1, not Rohan's name! And we also want to see Ananya (user_id = 3), who signed up for Pro but hasn't placed an order yet (a churn risk!).
+
+📍 Exact Placement Rule
+
+• INNER JOIN: Returns only matching rows in both tables (drops Ananya).
+• LEFT JOIN: Keeps all rows from the left table (users), filling missing right-table values with NULL (keeps Ananya!).
+• Subquery: A query nested inside WHERE or FROM to filter dynamically.
+sql
+-- 1. LEFT JOIN: Find all users and their total spend (including 0-order users!)
+SELECT 
+    u.user_id,
+    u.name,
+    COALESCE(SUM(o.amount), 0) AS lifetime_spend
+FROM users u
+LEFT JOIN orders o ON u.user_id = o.user_id
+GROUP BY u.user_id, u.name
+ORDER BY lifetime_spend DESC;
+
+-- 2. SUBQUERY: Find orders larger than the global average order
+SELECT order_id, amount
+FROM orders
+WHERE amount > (SELECT AVG(amount) FROM orders);
+Use code with caution.
+
+🖥️ Exact Console Output
+
+text
+-- Query 1 (LEFT JOIN) Output:
+user_id | name   | lifetime_spend
+--------+--------+---------------
+1       | Rohan  | 7000.00
+2       | Priya  | 500.00
+3       | Ananya | 0.00
+
+-- Query 2 (Subquery) Output:
+order_id | amount
+---------+--------
+102      | 4500.00
+Use code with caution.
+
+📖 SQL Chapter 5: CTEs (WITH) and Window Functions
+
+
+The Story (The "Why")
+
+Nested subqueries quickly turn into unreadable spaghetti. Even worse, GROUP BY collapses rows together—what if you want to keep every individual order row while ranking each user's orders or calculating a running total?
+
+📍 Exact Placement Rule
+
+• CTE (WITH): Creates clean, readable temporary tables at the top of a query.
+• Window Functions (OVER (PARTITION BY ... ORDER BY ...)): Performs calculations across related rows without collapsing them (essential for ML time-series feature engineering!).
+sql
+WITH ranked_orders AS (
+    SELECT 
+        u.name,
+        o.order_date,
+        o.amount,
+        RANK() OVER (PARTITION BY o.user_id ORDER BY o.amount DESC) AS spend_rank,
+        SUM(o.amount) OVER (PARTITION BY o.user_id ORDER BY o.order_date) AS running_total
+    FROM orders o
+    JOIN users u ON o.user_id = u.user_id
+)
+SELECT * FROM ranked_orders;
+Use code with caution.
+
+🖥️ Exact Console Output
+
+text
+name  | order_date | amount  | spend_rank | running_total
+------+------------+---------+------------+--------------
+Rohan | 2026-12-01 | 2500.00 | 2          | 2500.00
+Rohan | 2026-12-15 | 4500.00 | 1          | 7000.00
+Priya | 2026-12-18 | 500.00  | 1          | 500.00
+Use code with caution.
+
+📖 SQL Chapter 6: ACID Properties & Transactions
+
+
+The Story (The "Why")
+
+Imagine Rohan transfers ₹2,000 to Priya. Step 1 deducts ₹2,000 from Rohan. Before Step 2 adds ₹2,000 to Priya, the server loses power! Without transactions, ₹2,000 vanishes into thin air.
+
+📍 Exact Placement Rule
+
+• Where in Code: Wrap multi-step writes (INSERT/UPDATE/DELETE) inside BEGIN ... COMMIT (or ROLLBACK on error).
+• ACID Guarantees:
+	• Atomicity: All steps succeed, or none do (COMMIT vs ROLLBACK).
+	• Consistency: Database rules/constraints (NOT NULL, CHECK) are never broken.
+	• Isolation: Concurrent users don't read half-finished dirty writes.
+	• Durability: Once committed, data survives power crashes.
+sql
+BEGIN;
+
+UPDATE users SET plan = 'Enterprise' WHERE user_id = 1;
+INSERT INTO orders VALUES (104, 1, 9999.00, '2026-12-24');
+
+-- If any error occurred above, execute: ROLLBACK;
+COMMIT;
+Use code with caution.
+
+🖥️ Exact Console Output
+
+text
+BEGIN
+UPDATE 1
+INSERT 0 1
+COMMIT
+Use code with caution.
+
+📖 SQL Chapter 7: Indexes & Query Optimization
+
+
+The Story (The "Why")
+
+Your query worked on 1,000 rows in 2 milliseconds. Six months later, orders has 50 million rows, and your FastAPI endpoint times out after 12 seconds because the database is doing a Full Table Scan (reading every single page of a book instead of checking the index at the back).
+
+📍 Exact Placement Rule
+
+• Where to add Indexes: On columns frequently used in WHERE, JOIN ON, and ORDER BY (Primary Keys are indexed automatically; Foreign Keys often are not!).
+• Trade-off: Indexes make SELECT 100x faster, but slightly slow down INSERT/UPDATE because the B-Tree index must also update.
+• Diagnosis Tool: Always run EXPLAIN ANALYZE before guessing why a query is slow.
+sql
+-- Create a B-Tree index on user_id & order_date for fast lookups
+CREATE INDEX idx_orders_user_date ON orders(user_id, order_date);
+
+-- Verify the query planner uses Index Scan instead of Seq Scan
+EXPLAIN ANALYZE
+SELECT * FROM orders WHERE user_id = 1 AND order_date >= '2026-12-01';
+Use code with caution.
+
+🖥️ Exact Console Output
+
+text
+Index Scan using idx_orders_user_date on orders  (cost=0.15..8.17 rows=2 width=28) (actual time=0.018..0.020 rows=2 loops=1)
+  Index Cond: ((user_id = 1) AND (order_date >= '2026-12-01'::date))
+Execution Time: 0.045 ms
+Use code with caution.
+
+📖 SQL Chapter 8: SQL vs. NoSQL (Choosing the Right Database)
+
+
+The Story (The "Why")
+
+Not all data fits neatly into rigid tables. In modern AI/ML systems, you will often pair a SQL database with a NoSQL store.
+
+Feature	SQL (Relational: PostgreSQL, MySQL)	NoSQL (MongoDB, Redis, FAISS/Qdrant)
+Data Structure	Rigid tables, rows & columns (Fixed Schema)	Flexible JSON documents, Key-Value pairs, Graphs, or Vectors
+Transactions	Strict ACID guarantees	BASE (Eventual consistency, high horizontal scale)
+Relationships	Built for complex multi-table JOINs	Denormalized/nested data (avoids joins)
+AI/ML Use Case	User accounts, billing, structured ML training features	Chat history logs (MongoDB), API caching (Redis), RAG embeddings (Qdrant/FAISS)
+
+The Story (The "Why")Export to Sheets
+
+✅ Updated Checklist (8/8 Complete!)
+
+• SELECT, WHERE and ORDER BY
+• Aggregate functions, GROUP BY and HAVING
+• Joins and subqueries
+• CTEs and window functions
+• Database design and normalization
+• ACID properties and transactions
+• Indexes and query optimization
+• SQL vs NoSQL
+
+
+ASCII
+====================================================================================================
+                  SQL & DATABASES: FROM 0 TO JOB-READY AI/ML ENGINEER ARCHITECTURE
+====================================================================================================
+
+  [1. SCHEMA & CONSTRAINTS] -----> 1NF -> 3NF, PK, FK (ON DELETE CASCADE), UNIQUE, CHECK, NOT NULL
+                |
+                v
+  [2. CORE QUERY ENGINE] --------> Logical Execution Order:
+                |                  FROM -> JOIN -> WHERE -> GROUP BY -> HAVING -> SELECT -> ORDER BY
+                v
+  [3. LOGIC & SET OPERATIONS] ---> CASE WHEN (Feature Engineering), COALESCE (NULLs), UNION vs UNION ALL
+                |
+                v
+  [4. ADVANCED ANALYTICS] -------> CTEs (WITH) + Window Functions (ROW_NUMBER, DENSE_RANK, LAG, LEAD)
+                |
+                v
+  [5. DATA MUTATION & ACID] -----> INSERT/UPDATE/DELETE vs TRUNCATE, UPSERT (MERGE), BEGIN/COMMIT/ROLLBACK
+                |
+                v
+  [6. PERFORMANCE & SCALE] ------> B-Tree Composite Indexes, EXPLAIN ANALYZE, Avoiding N+1 & Full Scans
+                |
+                v
+  [7. PYTHON + AI INTEGRATION] --> SQLAlchemy Engine -> pd.read_sql() -> ML Features -> FastAPI DB Session
+====================================================================================================
+Use code with caution.
+
+🧩 Part 1: What Else Is Required Beyond Your 8 Topics (Interview Must-Knows)
+
+Interviewers rarely fail candidates on basic SELECT—they fail them on these 6 hidden SQL traps:
+1. NULL Handling Traps (IS NULL & COALESCE):
+	• NULL is unknown, not zero. WHERE col = NULL always fails—you must write WHERE col IS NULL.
+	• COUNT(*) counts NULL rows; COUNT(column_name) ignores NULLs.
+	• Use COALESCE(discount, 0) to replace NULLs safely inside math formulas.
+2. Conditional Feature Engineering (CASE WHEN):
+	• SQL's if/else statement—used constantly by AI/Data Engineers to create target labels (churned = 1 vs 0) directly inside a query before loading into Pandas.
+3. Set Operators (UNION vs. UNION ALL):
+	• UNION stacks two queries and removes duplicates (slow, requires sorting).
+	• UNION ALL stacks two queries and keeps everything (fast—always prefer UNION ALL unless deduplication is required).
+4. DML vs. DDL Deletion (DELETE vs. TRUNCATE):
+	• DELETE FROM orders WHERE ... removes rows one-by-one, logs every row, and can be rolled back (ROLLBACK).
+	• TRUNCATE TABLE orders wipes the entire table instantly, resets auto-increment counters, and cannot be rolled back in most databases.
+5. Upserts (ON CONFLICT / MERGE):
+	• When an ML pipeline writes daily predictions to a database, it must insert new users and update existing users in one atomic step (INSERT ... ON CONFLICT (user_id) DO UPDATE).
+6. Time-Series Window Functions (LAG & LEAD):
+	• LAG(amount) OVER (PARTITION BY user_id ORDER BY order_date) grabs the customer's previous order amount—the #1 SQL technique for building ML lag features!
+
+💻 Part 2: Complete Job-Ready SQL Lab (All Queries + Exact Outputs)
+
+
+Setup Schema (Includes Constraints & Foreign Keys)
+
+sql
+CREATE TABLE users (
+    user_id INT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    plan VARCHAR(50) CHECK (plan IN ('Basic', 'Pro', 'Enterprise')),
+    signup_date DATE NOT NULL
+);
+
+CREATE TABLE orders (
+    order_id INT PRIMARY KEY,
+    user_id INT REFERENCES users(user_id) ON DELETE CASCADE,
+    amount DECIMAL(10, 2),
+    order_date DATE NOT NULL
+);
+
+INSERT INTO users VALUES 
+    (1, 'Rohan',  'Pro',        '2026-01-10'),
+    (2, 'Priya',  'Basic',      '2026-03-15'),
+    (3, 'Ananya', 'Enterprise', '2026-06-01'),
+    (4, 'Vikram', 'Basic',      '2026-11-20');
+
+INSERT INTO orders VALUES 
+    (101, 1, 2000.00, '2026-12-01'),
+    (102, 1, 5000.00, '2026-12-10'),
+    (103, 1, 1500.00, '2026-12-20'),
+    (104, 2, 500.00,  '2026-12-05'),
+    (105, 3, NULL,    '2026-12-12');  -- NULL amount edge case!
+Use code with caution.
+
+Query 1: CASE WHEN + COALESCE + LEFT JOIN (ML Feature Table Creation)
+
+Goal: Build a clean ML feature table for every user, even those with zero orders or NULL amounts.
+sql
+SELECT 
+    u.user_id,
+    u.name,
+    u.plan,
+    COUNT(o.order_id) AS order_count,
+    COALESCE(SUM(o.amount), 0) AS total_spent,
+    CASE 
+        WHEN COALESCE(SUM(o.amount), 0) >= 5000 THEN 'VIP'
+        WHEN COALESCE(SUM(o.amount), 0) > 0     THEN 'Active'
+        ELSE 'Zero_Spend_Churn_Risk'
+    END AS customer_segment
+FROM users u
+LEFT JOIN orders o ON u.user_id = o.user_id
+GROUP BY u.user_id, u.name, u.plan
+ORDER BY total_spent DESC;
+Use code with caution.
+Exact Output:
+text
+user_id | name   | plan       | order_count | total_spent | customer_segment
+--------+--------+------------+-------------+-------------+----------------------
+1       | Rohan  | Pro        | 3           | 8500.00     | VIP
+2       | Priya  | Basic      | 1           | 500.00      | Active
+3       | Ananya | Enterprise | 1           | 0.00        | Zero_Spend_Churn_Risk
+4       | Vikram | Basic      | 0           | 0.00        | Zero_Spend_Churn_Risk
+Use code with caution.
+
+Query 2: CTE + LAG() + DENSE_RANK() (Top Interview Query Pattern)
+
+Goal: Find each user's 2nd highest order AND calculate how much their spending changed compared to their previous order.
+sql
+WITH order_analytics AS (
+    SELECT 
+        u.name,
+        o.order_date,
+        o.amount,
+        DENSE_RANK() OVER (PARTITION BY o.user_id ORDER BY o.amount DESC) AS rnk,
+        LAG(o.amount) OVER (PARTITION BY o.user_id ORDER BY o.order_date) AS prev_order_amount
+    FROM orders o
+    JOIN users u ON o.user_id = u.user_id
+    WHERE o.amount IS NOT NULL
+)
+SELECT 
+    name,
+    order_date,
+    amount,
+    prev_order_amount,
+    (amount - COALESCE(prev_order_amount, 0)) AS spend_change,
+    rnk
+FROM order_analytics;
+Use code with caution.
+Exact Output:
+text
+name  | order_date | amount  | prev_order_amount | spend_change | rnk
+------+------------+---------+-------------------+--------------+----
+Rohan | 2026-12-01 | 2000.00 | NULL              | 2000.00      | 2
+Rohan | 2026-12-10 | 5000.00 | 2000.00           | 3000.00      | 1
+Rohan | 2026-12-20 | 1500.00 | 5000.00           | -3500.00     | 3
+Priya | 2026-12-05 | 500.00  | NULL              | 500.00       | 1
+Use code with caution.
+(Note: Filtering WHERE rnk = 2 on the outer SELECT is the standard answer to the classic "Find the Nth highest salary/order per group" interview question!)
+
+Query 3: Atomic Upsert (INSERT ... ON CONFLICT) + Transaction
+
+Goal: Safely write ML churn predictions back to PostgreSQL without crashing if user_id already exists.
+sql
+CREATE TABLE ml_predictions (
+    user_id INT PRIMARY KEY,
+    churn_prob FLOAT NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+BEGIN;
+
+INSERT INTO ml_predictions (user_id, churn_prob)
+VALUES (1, 0.12), (4, 0.89)
+ON CONFLICT (user_id) 
+DO UPDATE SET 
+    churn_prob = EXCLUDED.churn_prob,
+    updated_at = CURRENT_TIMESTAMP;
+
+COMMIT;
+
+SELECT * FROM ml_predictions;
+Use code with caution.
+Exact Output:
+text
+user_id | churn_prob | updated_at
+--------+------------+---------------------------
+1       | 0.12       | 2026-12-24 14:24:00.112045
+4       | 0.89       | 2026-12-24 14:24:00.112045
+Use code with caution.
+
+🐍 Part 3: Connecting SQL to Python & Pandas (SQLAlchemy)
+
+Where in your AI project: In production, you never export manual CSVs. Your Python pipeline connects directly to PostgreSQL/MySQL using SQLAlchemy, pulls features into Pandas, and writes predictions back.
+python
+import pandas as pd
+from sqlalchemy import create_engine, text
+
+# 1. Create a reusable database connection pool (PostgreSQL / MySQL / SQLite)
+# Format: "postgresql+psycopg2://user:password@localhost:5432/company_db"
+engine = create_engine("sqlite:///company_ai.db")
+
+# 2. Extract ML features directly from SQL into a Pandas DataFrame
+query = text("""
+    SELECT u.user_id, u.plan, COUNT(o.order_id) AS total_orders, COALESCE(SUM(o.amount), 0) AS spend
+    FROM users u
+    LEFT JOIN orders o ON u.user_id = o.user_id
+    WHERE u.plan = :target_plan
+    GROUP BY u.user_id, u.plan
+""")
+
+# Parameterized query (:target_plan) prevents SQL Injection attacks!
+df_features = pd.read_sql(query, con=engine, params={"target_plan": "Pro"})
+print(df_features)
+Use code with caution.
+Exact Console Output:
+text
+   user_id plan  total_orders   spend
+0        1  Pro             3  8500.0
+Use code with caution.
+
+⚠️ 5 Golden SQL Rules for Interviews
+
+1. Never use string formatting (f"WHERE id = {user_id}") in Python SQL: Always use parameterized queries (:user_id or %s) to block SQL Injection.
+2. ROW_NUMBER() vs RANK() vs DENSE_RANK():
+	• Scores 100, 100, 90: ROW_NUMBER gives 1, 2, 3 | RANK gives 1, 1, 3 (skips 2) | DENSE_RANK gives 1, 1, 2 (no gaps).
+3. Avoid SELECT * in production: Fetch only needed columns so your database uses Covering Indexes and saves network bandwidth.
+4. Never wrap an indexed column in a function inside WHERE: Writing WHERE YEAR(order_date) = 2026 disables your index! Write WHERE order_date >= '2026-01-01' AND order_date < '2027-01-01' instead.
+5. Know when to use SQL vs NoSQL: Use PostgreSQL for structured transactions, user data, and ML feature tables; use Qdrant/FAISS for vector embeddings and Redis for fast API caching.
+
+
+The Master SQL Story Map (From Blank Database to Production AI)
+
+Hide Code
+Download diagram SVG
+ASCII
+====================================================================================================
+                        THE SQL ENGINEERING SAGA: COMPLETE REVISION MAP
+====================================================================================================
+
+  [ACT 1: BUILDING THE WAREHOUSE]  ---> Chapter 1: Design, Normalization (1NF-3NF), PK/FK, Constraints
+                |
+                v
+  [ACT 2: SEARCHING THE SHELVES]   ---> Chapter 2: SELECT, WHERE, ORDER BY, NULL Traps, CASE WHEN
+                |
+                v
+  [ACT 3: COUNTING THE INVENTORY]  ---> Chapter 3: Aggregates (COUNT/SUM/AVG), GROUP BY, HAVING
+                |
+                v
+  [ACT 4: CONNECTING THE ROOMS]    ---> Chapter 4: INNER/LEFT JOIN, Self-Joins, Subqueries, UNION
+                |
+                v
+  [ACT 5: TIME-TRAVEL & HIERARCHY] ---> Chapter 5: CTEs, Recursive Org Trees, RANK, LAG/LEAD
+                |
+                v
+  [ACT 6: LOCKING THE VAULT]       ---> Chapter 6: ACID Transactions, BEGIN/COMMIT/ROLLBACK, UPSERT
+                |
+                v
+  [ACT 7: TURBOCHARGING SPEED]     ---> Chapter 7: B-Tree Indexes, EXPLAIN ANALYZE, Query Tuning
+                |
+                v
+  [ACT 8: CHOOSING THE BUILDING]   ---> Chapter 8: SQL (Relational) vs NoSQL (Document/Vector/Cache)
+                |
+                v
+  [EPILOGUE: WIRING TO PYTHON/AI]  ---> SQLAlchemy + Pandas + FastAPI (Parameterized Safe Queries)
+====================================================================================================
+Use code with caution.
+
+📖 Chapter 1: Database Design & Normalization (Building the Warehouse)
+
+
+The Story & Memory Trick
+
+Imagine opening a supermarket in Hyderabad and writing every sale in one giant notebook: "Rohan, 9876543210, Hyderabad, bought Laptop, Mouse."
+• If Rohan changes his phone number, you have to hunt through 500 pages to update it (Update Anomaly).
+• If you erase Rohan's only order, you accidentally lose his phone number forever (Delete Anomaly).
+Memory Trick for Normalization (1NF → 2NF → 3NF):
+• 1NF (One Value Per Box): No comma-separated lists ("Laptop, Mouse" → split into separate rows).
+• 2NF (Whole Key Dependency): Every column must describe the entire Primary Key (PK), not half of it.
+• 3NF (No Chain Dependencies): "Every non-key column must depend on the Key, the Whole Key, and Nothing But the Key." (City depends on user_id, not order_id—so move city into users!).
+
+💻 Code: Creating Our Master Practice Database (Run this first!)
+
+sql
+CREATE TABLE employees (
+    emp_id INT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL,
+    dept VARCHAR(30) NOT NULL,
+    salary INT CHECK (salary > 0),
+    manager_id INT REFERENCES employees(emp_id) -- Self-referencing FK for hierarchy!
+);
+
+CREATE TABLE sales (
+    sale_id INT PRIMARY KEY,
+    emp_id INT REFERENCES employees(emp_id) ON DELETE CASCADE,
+    amount DECIMAL(10, 2),
+    sale_date DATE NOT NULL
+);
+
+INSERT INTO employees VALUES
+    (1, 'Arjun (CEO)',   'Exec', 200000, NULL),
+    (2, 'Meera (VP)',    'AI',   150000, 1),
+    (3, 'Rohan (Lead)',  'AI',   120000, 2),
+    (4, 'Priya (Dev)',   'AI',    90000, 3),
+    (5, 'Vikram (Dev)',  'Data',  90000, 2),
+    (6, 'Ananya (New)',  'Data',  75000, 5);
+
+INSERT INTO sales VALUES
+    (101, 3, 5000.00, '2026-12-01'),
+    (102, 3, 8000.00, '2026-12-10'),
+    (103, 4, 3000.00, '2026-12-05'),
+    (104, 4, 7000.00, '2026-12-15'),
+    (105, 5, 4000.00, '2026-12-08'),
+    (106, 5, NULL,    '2026-12-20'); -- NULL trap!
+Use code with caution.
+
+📖 Chapter 2: SELECT, WHERE, ORDER BY & NULL Traps
+
+
+The Story & Memory Trick
+
+Your manager wants a quick list of AI engineers earning over ₹80,000, sorted highest to lowest.
+• Interview Memory Trick — Logical Execution Order:
+You type SELECT first, but the database runs your query in this exact order:
+FROM → WHERE → SELECT → ORDER BY → LIMIT
+(Why this matters: You CANNOT use a column alias created in SELECT inside your WHERE clause because WHERE runs before SELECT!)
+• The NULL Trap: NULL means "unknown", not zero. WHERE amount = NULL returns nothing. Always use IS NULL / IS NOT NULL and COALESCE(amount, 0).
+sql
+SELECT 
+    name,
+    dept,
+    salary,
+    CASE 
+        WHEN salary >= 130000 THEN 'Leadership'
+        WHEN salary >= 90000  THEN 'Mid-Senior'
+        ELSE 'Junior'
+    END AS band
+FROM employees
+WHERE dept = 'AI' AND salary > 80000
+ORDER BY salary DESC
+LIMIT 3;
+Use code with caution.
+
+🖥️ Exact Console Output
+
+text
+name         | dept | salary | band
+-------------+------+--------+-----------
+Meera (VP)   | AI   | 150000 | Leadership
+Rohan (Lead) | AI   | 120000 | Mid-Senior
+Priya (Dev)  | AI   | 90000  | Mid-Senior
+Use code with caution.
+
+📖 Chapter 3: Aggregate Functions, GROUP BY & HAVING
+
+
+The Story & Memory Trick
+
+Individual rows don't show department budgets. Your CFO asks: "Which departments have an average salary above ₹1,00,000?"
+Memory Trick — WHERE vs. HAVING:
+• WHERE is a bouncer at the front door: it filters individual raw rows before grouping.
+• HAVING is a quality inspector at the exit: it filters grouped summary buckets after GROUP BY.
+sql
+SELECT 
+    dept,
+    COUNT(emp_id) AS headcount,
+    ROUND(AVG(salary), 0) AS avg_salary,
+    SUM(salary) AS total_budget
+FROM employees
+WHERE manager_id IS NOT NULL       -- Excludes CEO before grouping
+GROUP BY dept
+HAVING AVG(salary) > 100000;       -- Keeps only departments averaging > 100k
+Use code with caution.
+
+🖥️ Exact Console Output
+
+Show Code
+Download diagram SVG
+
+The Master SQL Story Map (From Blank Database to Production AI)
+
+Hide Code
+Download diagram SVG
+ASCII
+====================================================================================================
+                        THE SQL ENGINEERING SAGA: COMPLETE REVISION MAP
+====================================================================================================
+
+  [ACT 1: BUILDING THE WAREHOUSE]  ---> Chapter 1: Design, Normalization (1NF-3NF), PK/FK, Constraints
+                |
+                v
+  [ACT 2: SEARCHING THE SHELVES]   ---> Chapter 2: SELECT, WHERE, ORDER BY, NULL Traps, CASE WHEN
+                |
+                v
+  [ACT 3: COUNTING THE INVENTORY]  ---> Chapter 3: Aggregates (COUNT/SUM/AVG), GROUP BY, HAVING
+                |
+                v
+  [ACT 4: CONNECTING THE ROOMS]    ---> Chapter 4: INNER/LEFT JOIN, Self-Joins, Subqueries, UNION
+                |
+                v
+  [ACT 5: TIME-TRAVEL & HIERARCHY] ---> Chapter 5: CTEs, Recursive Org Trees, RANK, LAG/LEAD
+                |
+                v
+  [ACT 6: LOCKING THE VAULT]       ---> Chapter 6: ACID Transactions, BEGIN/COMMIT/ROLLBACK, UPSERT
+                |
+                v
+  [ACT 7: TURBOCHARGING SPEED]     ---> Chapter 7: B-Tree Indexes, EXPLAIN ANALYZE, Query Tuning
+                |
+                v
+  [ACT 8: CHOOSING THE BUILDING]   ---> Chapter 8: SQL (Relational) vs NoSQL (Document/Vector/Cache)
+                |
+                v
+  [EPILOGUE: WIRING TO PYTHON/AI]  ---> SQLAlchemy + Pandas + FastAPI (Parameterized Safe Queries)
+====================================================================================================
+Use code with caution.
+
+📖 Chapter 1: Database Design & Normalization (Building the Warehouse)
+
+
+The Story & Memory Trick
+
+Imagine opening a supermarket in Hyderabad and writing every sale in one giant notebook: "Rohan, 9876543210, Hyderabad, bought Laptop, Mouse."
+• If Rohan changes his phone number, you have to hunt through 500 pages to update it (Update Anomaly).
+• If you erase Rohan's only order, you accidentally lose his phone number forever (Delete Anomaly).
+Memory Trick for Normalization (1NF → 2NF → 3NF):
+• 1NF (One Value Per Box): No comma-separated lists ("Laptop, Mouse" → split into separate rows).
+• 2NF (Whole Key Dependency): Every column must describe the entire Primary Key (PK), not half of it.
+• 3NF (No Chain Dependencies): "Every non-key column must depend on the Key, the Whole Key, and Nothing But the Key." (City depends on user_id, not order_id—so move city into users!).
+
+💻 Code: Creating Our Master Practice Database (Run this first!)
+
+sql
+CREATE TABLE employees (
+    emp_id INT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL,
+    dept VARCHAR(30) NOT NULL,
+    salary INT CHECK (salary > 0),
+    manager_id INT REFERENCES employees(emp_id) -- Self-referencing FK for hierarchy!
+);
+
+CREATE TABLE sales (
+    sale_id INT PRIMARY KEY,
+    emp_id INT REFERENCES employees(emp_id) ON DELETE CASCADE,
+    amount DECIMAL(10, 2),
+    sale_date DATE NOT NULL
+);
+
+INSERT INTO employees VALUES
+    (1, 'Arjun (CEO)',   'Exec', 200000, NULL),
+    (2, 'Meera (VP)',    'AI',   150000, 1),
+    (3, 'Rohan (Lead)',  'AI',   120000, 2),
+    (4, 'Priya (Dev)',   'AI',    90000, 3),
+    (5, 'Vikram (Dev)',  'Data',  90000, 2),
+    (6, 'Ananya (New)',  'Data',  75000, 5);
+
+INSERT INTO sales VALUES
+    (101, 3, 5000.00, '2026-12-01'),
+    (102, 3, 8000.00, '2026-12-10'),
+    (103, 4, 3000.00, '2026-12-05'),
+    (104, 4, 7000.00, '2026-12-15'),
+    (105, 5, 4000.00, '2026-12-08'),
+    (106, 5, NULL,    '2026-12-20'); -- NULL trap!
+Use code with caution.
+
+📖 Chapter 2: SELECT, WHERE, ORDER BY & NULL Traps
+
+
+The Story & Memory Trick
+
+Your manager wants a quick list of AI engineers earning over ₹80,000, sorted highest to lowest.
+• Interview Memory Trick — Logical Execution Order:
+You type SELECT first, but the database runs your query in this exact order:
+FROM → WHERE → SELECT → ORDER BY → LIMIT
+(Why this matters: You CANNOT use a column alias created in SELECT inside your WHERE clause because WHERE runs before SELECT!)
+• The NULL Trap: NULL means "unknown", not zero. WHERE amount = NULL returns nothing. Always use IS NULL / IS NOT NULL and COALESCE(amount, 0).
+sql
+SELECT 
+    name,
+    dept,
+    salary,
+    CASE 
+        WHEN salary >= 130000 THEN 'Leadership'
+        WHEN salary >= 90000  THEN 'Mid-Senior'
+        ELSE 'Junior'
+    END AS band
+FROM employees
+WHERE dept = 'AI' AND salary > 80000
+ORDER BY salary DESC
+LIMIT 3;
+Use code with caution.
+
+🖥️ Exact Console Output
+
+text
+name         | dept | salary | band
+-------------+------+--------+-----------
+Meera (VP)   | AI   | 150000 | Leadership
+Rohan (Lead) | AI   | 120000 | Mid-Senior
+Priya (Dev)  | AI   | 90000  | Mid-Senior
+Use code with caution.
+
+📖 Chapter 3: Aggregate Functions, GROUP BY & HAVING
+
+
+The Story & Memory Trick
+
+Individual rows don't show department budgets. Your CFO asks: "Which departments have an average salary above ₹1,00,000?"
+Memory Trick — WHERE vs. HAVING:
+• WHERE is a bouncer at the front door: it filters individual raw rows before grouping.
+• HAVING is a quality inspector at the exit: it filters grouped summary buckets after GROUP BY.
+sql
+SELECT 
+    dept,
+    COUNT(emp_id) AS headcount,
+    ROUND(AVG(salary), 0) AS avg_salary,
+    SUM(salary) AS total_budget
+FROM employees
+WHERE manager_id IS NOT NULL       -- Excludes CEO before grouping
+GROUP BY dept
+HAVING AVG(salary) > 100000;       -- Keeps only departments averaging > 100k
+Use code with caution.
+
+🖥️ Exact Console Output
+
+Hide Code
+Download diagram SVG
+ASCII
+dept | headcount | avg_salary | total_budget
+-----+-----------+------------+-------------
+AI   | 3         | 120000     | 360000
+Use code with caution.
+
+
+
+The Master SQL Story Map (From Blank Database to Production AI)
+
+Hide Code
+Download diagram SVG
+ASCII
+====================================================================================================
+                        THE SQL ENGINEERING SAGA: COMPLETE REVISION MAP
+====================================================================================================
+
+  [ACT 1: BUILDING THE WAREHOUSE]  ---> Chapter 1: Design, Normalization (1NF-3NF), PK/FK, Constraints
+                |
+                v
+  [ACT 2: SEARCHING THE SHELVES]   ---> Chapter 2: SELECT, WHERE, ORDER BY, NULL Traps, CASE WHEN
+                |
+                v
+  [ACT 3: COUNTING THE INVENTORY]  ---> Chapter 3: Aggregates (COUNT/SUM/AVG), GROUP BY, HAVING
+                |
+                v
+  [ACT 4: CONNECTING THE ROOMS]    ---> Chapter 4: INNER/LEFT JOIN, Self-Joins, Subqueries, UNION
+                |
+                v
+  [ACT 5: TIME-TRAVEL & HIERARCHY] ---> Chapter 5: CTEs, Recursive Org Trees, RANK, LAG/LEAD
+                |
+                v
+  [ACT 6: LOCKING THE VAULT]       ---> Chapter 6: ACID Transactions, BEGIN/COMMIT/ROLLBACK, UPSERT
+                |
+                v
+  [ACT 7: TURBOCHARGING SPEED]     ---> Chapter 7: B-Tree Indexes, EXPLAIN ANALYZE, Query Tuning
+                |
+                v
+  [ACT 8: CHOOSING THE BUILDING]   ---> Chapter 8: SQL (Relational) vs NoSQL (Document/Vector/Cache)
+                |
+                v
+  [EPILOGUE: WIRING TO PYTHON/AI]  ---> SQLAlchemy + Pandas + FastAPI (Parameterized Safe Queries)
+====================================================================================================
+Use code with caution.
+
+📖 Chapter 1: Database Design & Normalization (Building the Warehouse)
+
+
+The Story & Memory Trick
+
+Imagine opening a supermarket in Hyderabad and writing every sale in one giant notebook: "Rohan, 9876543210, Hyderabad, bought Laptop, Mouse."
+• If Rohan changes his phone number, you have to hunt through 500 pages to update it (Update Anomaly).
+• If you erase Rohan's only order, you accidentally lose his phone number forever (Delete Anomaly).
+Memory Trick for Normalization (1NF → 2NF → 3NF):
+• 1NF (One Value Per Box): No comma-separated lists ("Laptop, Mouse" → split into separate rows).
+• 2NF (Whole Key Dependency): Every column must describe the entire Primary Key (PK), not half of it.
+• 3NF (No Chain Dependencies): "Every non-key column must depend on the Key, the Whole Key, and Nothing But the Key." (City depends on user_id, not order_id—so move city into users!).
+
+💻 Code: Creating Our Master Practice Database (Run this first!)
+
+sql
+CREATE TABLE employees (
+    emp_id INT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL,
+    dept VARCHAR(30) NOT NULL,
+    salary INT CHECK (salary > 0),
+    manager_id INT REFERENCES employees(emp_id) -- Self-referencing FK for hierarchy!
+);
+
+CREATE TABLE sales (
+    sale_id INT PRIMARY KEY,
+    emp_id INT REFERENCES employees(emp_id) ON DELETE CASCADE,
+    amount DECIMAL(10, 2),
+    sale_date DATE NOT NULL
+);
+
+INSERT INTO employees VALUES
+    (1, 'Arjun (CEO)',   'Exec', 200000, NULL),
+    (2, 'Meera (VP)',    'AI',   150000, 1),
+    (3, 'Rohan (Lead)',  'AI',   120000, 2),
+    (4, 'Priya (Dev)',   'AI',    90000, 3),
+    (5, 'Vikram (Dev)',  'Data',  90000, 2),
+    (6, 'Ananya (New)',  'Data',  75000, 5);
+
+INSERT INTO sales VALUES
+    (101, 3, 5000.00, '2026-12-01'),
+    (102, 3, 8000.00, '2026-12-10'),
+    (103, 4, 3000.00, '2026-12-05'),
+    (104, 4, 7000.00, '2026-12-15'),
+    (105, 5, 4000.00, '2026-12-08'),
+    (106, 5, NULL,    '2026-12-20'); -- NULL trap!
+Use code with caution.
+
+📖 Chapter 2: SELECT, WHERE, ORDER BY & NULL Traps
+
+
+The Story & Memory Trick
+
+Your manager wants a quick list of AI engineers earning over ₹80,000, sorted highest to lowest.
+• Interview Memory Trick — Logical Execution Order:
+You type SELECT first, but the database runs your query in this exact order:
+FROM → WHERE → SELECT → ORDER BY → LIMIT
+(Why this matters: You CANNOT use a column alias created in SELECT inside your WHERE clause because WHERE runs before SELECT!)
+• The NULL Trap: NULL means "unknown", not zero. WHERE amount = NULL returns nothing. Always use IS NULL / IS NOT NULL and COALESCE(amount, 0).
+sql
+SELECT 
+    name,
+    dept,
+    salary,
+    CASE 
+        WHEN salary >= 130000 THEN 'Leadership'
+        WHEN salary >= 90000  THEN 'Mid-Senior'
+        ELSE 'Junior'
+    END AS band
+FROM employees
+WHERE dept = 'AI' AND salary > 80000
+ORDER BY salary DESC
+LIMIT 3;
+Use code with caution.
+
+🖥️ Exact Console Output
+
+text
+name         | dept | salary | band
+-------------+------+--------+-----------
+Meera (VP)   | AI   | 150000 | Leadership
+Rohan (Lead) | AI   | 120000 | Mid-Senior
+Priya (Dev)  | AI   | 90000  | Mid-Senior
+Use code with caution.
+
+📖 Chapter 3: Aggregate Functions, GROUP BY & HAVING
+
+
+The Story & Memory Trick
+
+Individual rows don't show department budgets. Your CFO asks: "Which departments have an average salary above ₹1,00,000?"
+Memory Trick — WHERE vs. HAVING:
+• WHERE is a bouncer at the front door: it filters individual raw rows before grouping.
+• HAVING is a quality inspector at the exit: it filters grouped summary buckets after GROUP BY.
+sql
+SELECT 
+    dept,
+    COUNT(emp_id) AS headcount,
+    ROUND(AVG(salary), 0) AS avg_salary,
+    SUM(salary) AS total_budget
+FROM employees
+WHERE manager_id IS NOT NULL       -- Excludes CEO before grouping
+GROUP BY dept
+HAVING AVG(salary) > 100000;       -- Keeps only departments averaging > 100k
+Use code with caution.
+
+🖥️ Exact Console Output
+
+Hide Code
+Download diagram SVG
+ASCII
+dept | headcount | avg_salary | total_budget
+-----+-----------+------------+-------------
+AI   | 3         | 120000     | 360000
+Use code with caution.
+
+📖 Chapter 4: JOINs, Self-Joins, Subqueries & UNION (Connecting the Rooms)
+
+
+The Story & Memory Trick
+
+Because our data is normalized, sales only stores emp_id, not the employee's name. Even trickier: manager_id points back to emp_id inside the same employees table, and Ananya hasn't closed any sales yet!
+• INNER JOIN: Only matches rows that exist in both tables (drops Ananya).
+• LEFT JOIN: Keeps every row from the left table (employees), filling missing right-table values with NULL (keeps Ananya).
+• Self-Join: Joining a table to itself using two aliases (e for employee, m for manager) to pair people with their bosses.
+• UNION vs. UNION ALL: UNION stacks two query results and removes duplicates (slower); UNION ALL stacks them without sorting/deduplicating (faster—use by default unless duplicates must be removed).
+sql
+-- 1. Self-Join + LEFT JOIN: Pair every employee with their manager AND total sales
+SELECT 
+    e.name AS employee,
+    COALESCE(m.name, 'Top Boss') AS manager,
+    COALESCE(SUM(s.amount), 0) AS total_sales
+FROM employees e
+LEFT JOIN employees m ON e.manager_id = m.emp_id
+LEFT JOIN sales s     ON e.emp_id = s.emp_id
+GROUP BY e.emp_id, e.name, m.name
+ORDER BY total_sales DESC;
+
+-- 2. Correlated Subquery: Find employees earning MORE than their own department's average
+SELECT name, dept, salary
+FROM employees e1
+WHERE salary > (
+    SELECT AVG(salary) 
+    FROM employees e2 
+    WHERE e2.dept = e1.dept
+);
+Use code with caution.
+
+🖥️ Exact Console Output
+
+text
+-- Query 1 Output:
+employee     | manager      | total_sales
+-------------+--------------+------------
+Rohan (Lead) | Meera (VP)   | 13000.00
+Priya (Dev)  | Rohan (Lead) | 10000.00
+Vikram (Dev) | Meera (VP)   | 4000.00
+Arjun (CEO)  | Top Boss     | 0.00
+Meera (VP)   | Arjun (CEO)  | 0.00
+Ananya (New) | Vikram (Dev) | 0.00
+
+-- Query 2 Output:
+name         | dept | salary
+-------------+------+-------
+Meera (VP)   | AI   | 150000
+Vikram (Dev) | Data | 90000
+Use code with caution.
+
+📖 Chapter 5: CTEs, Recursive Trees & Window Functions (Time-Travel & Hierarchy)
+
+
+The Story & Memory Trick
+
+GROUP BY squashes rows together. What if your ML pipeline needs every individual sale row intact, alongside each salesperson's previous sale (LAG), running total (SUM OVER), and department rank (DENSE_RANK)? And what if your manager wants the entire reporting chain below Meera (VP)?
+• CTE (WITH): Names a temporary query block at the top so complex logic reads top-to-bottom like a story.
+• Recursive CTE (WITH RECURSIVE): Walks tree structures (org charts, category trees) by combining an Anchor Query (starting node) with a Recursive Step (UNION ALL).
+• Window Functions (OVER (PARTITION BY ... ORDER BY ...)): Calculates across sliding windows of rows without collapsing them.
+sql
+-- 1. Window Functions: Rank sales & compute sale-over-sale growth per employee
+WITH sales_features AS (
+    SELECT 
+        e.name,
+        s.sale_date,
+        s.amount,
+        DENSE_RANK() OVER (PARTITION BY s.emp_id ORDER BY s.amount DESC) AS sale_rank,
+        LAG(s.amount) OVER (PARTITION BY s.emp_id ORDER BY s.sale_date) AS prev_sale,
+        SUM(s.amount) OVER (PARTITION BY s.emp_id ORDER BY s.sale_date) AS running_total
+    FROM sales s
+    JOIN employees e ON s.emp_id = e.emp_id
+    WHERE s.amount IS NOT NULL
+)
+SELECT 
+    name,
+    sale_date,
+    amount,
+    prev_sale,
+    (amount - COALESCE(prev_sale, 0)) AS diff_from_prev,
+    running_total,
+    sale_rank
+FROM sales_features;
+
+-- 2. Recursive CTE: Trace the reporting hierarchy starting from Arjun (CEO)
+WITH RECURSIVE org_chart AS (
+    SELECT emp_id, name, manager_id, 1 AS level
+    FROM employees
+    WHERE manager_id IS NULL
+    UNION ALL
+    SELECT e.emp_id, e.name, e.manager_id, oc.level + 1
+    FROM employees e
+    JOIN org_chart oc ON e.manager_id = oc.emp_id
+)
+SELECT * FROM org_chart ORDER BY level, emp_id;
+Use code with caution.
+
+🖥️ Exact Console Output
+
+text
+-- Query 1 Output:
+name         | sale_date  | amount  | prev_sale | diff_from_prev | running_total | sale_rank
+-------------+------------+---------+-----------+----------------+---------------+----------
+Rohan (Lead) | 2026-12-01 | 5000.00 | NULL      | 5000.00        | 5000.00       | 2
+Rohan (Lead) | 2026-12-10 | 8000.00 | 5000.00   | 3000.00        | 13000.00      | 1
+Priya (Dev)  | 2026-12-05 | 3000.00 | NULL      | 3000.00        | 3000.00       | 2
+Priya (Dev)  | 2026-12-15 | 7000.00 | 3000.00   | 4000.00        | 10000.00      | 1
+Vikram (Dev) | 2026-12-08 | 4000.00 | NULL      | 4000.00        | 4000.00       | 1
+
+-- Query 2 Output:
+emp_id | name         | manager_id | level
+-------+--------------+------------+------
+1      | Arjun (CEO)  | NULL       | 1
+2      | Meera (VP)   | 1          | 2
+3      | Rohan (Lead) | 2          | 3
+5      | Vikram (Dev) | 2          | 3
+4      | Priya (Dev)  | 3          | 4
+6      | Ananya (New) | 5          | 4
+Use code with caution.
+
+📖 Chapter 6: ACID Transactions & UPSERT (Locking the Vault)
+
+
+The Story & Memory Trick
+
+Suppose your monthly payroll script promotes Priya and logs a bonus sale. Halfway through, the server crashes. Without a transaction, Priya gets promoted without her bonus—or vice versa.
+• ACID Memory Trick:
+	• Atomicity: All-or-nothing (COMMIT saves all; ROLLBACK undoes all).
+	• Consistency: Constraints (CHECK, NOT NULL, FK) are never violated.
+	• Isolation: Concurrent transactions don't corrupt each other's intermediate reads.
+	• Durability: Once COMMIT finishes, data survives power loss on disk.
+• UPSERT (ON CONFLICT): Idempotent write pattern used by batch jobs—inserts new records or updates existing ones in a single atomic statement.
+sql
+CREATE TABLE bonus_pool (
+    emp_id INT PRIMARY KEY REFERENCES employees(emp_id),
+    bonus DECIMAL(10, 2) NOT NULL
+);
+
+BEGIN;
+
+UPDATE employees SET salary = 105000 WHERE emp_id = 4;
+
+INSERT INTO bonus_pool (emp_id, bonus)
+VALUES (4, 15000.00)
+ON CONFLICT (emp_id)
+DO UPDATE SET bonus = EXCLUDED.bonus;
+
+COMMIT;
+
+SELECT * FROM bonus_pool;
+Use code with caution.
+
+🖥️ Exact Console Output
+
+text
+BEGIN
+UPDATE 1
+INSERT 0 1
+COMMIT
+
+emp_id | bonus
+-------+---------
+4      | 15000.00
+Use code with caution.
+
+📖 Chapter 7: Indexes & Query Optimization (Turbocharging Speed)
+
+
+The Story & Memory Trick
+
+Searching an unindexed 50-million-row sales table forces PostgreSQL to read every single row from disk (Sequential Scan). Adding a B-Tree Index creates a sorted lookup tree (O(log n)) so the database jumps straight to matching rows (Index Scan).
+• Composite Index Leftmost Prefix Rule: An index on (emp_id, sale_date) speeds up queries filtering by emp_id alone OR emp_id AND sale_date, not sale_date alone.
+• SARGable Queries: Never wrap an indexed column inside a function in WHERE (WHERE EXTRACT(YEAR FROM sale_date) = 2026 breaks the index; use WHERE sale_date >= '2026-01-01' AND sale_date < '2027-01-01').
+sql
+-- 1. Create a composite B-Tree index for frequent lookup patterns
+CREATE INDEX idx_sales_emp_date ON sales(emp_id, sale_date);
+
+-- 2. Inspect actual execution plan and millisecond latency
+EXPLAIN ANALYZE
+SELECT sale_id, amount 
+FROM sales 
+WHERE emp_id = 3 AND sale_date >= '2026-12-01';
+Use code with caution.
+
+🖥️ Exact Console Output
+
+text
+Index Scan using idx_sales_emp_date on sales  (cost=0.14..8.16 rows=2 width=14) (actual time=0.015..0.017 rows=2 loops=1)
+  Index Cond: ((emp_id = 3) AND (sale_date >= '2026-12-01'::date))
+Execution Time: 0.041 ms
+Use code with caution.
+
+📖 Chapter 8: SQL vs. NoSQL (Choosing the Building)
+
+
+The Story & Memory Trick
+
+An AI/ML system rarely uses just one database. Relational SQL databases guard structured business truth, while NoSQL engines handle high-speed caching, unstructured logs, and vector similarity search.
+
+Dimension	SQL (PostgreSQL, MySQL)	NoSQL (MongoDB, Redis, Qdrant/FAISS)
+Data Model	Fixed schema: tables, rows, strict types	Flexible JSON documents, Key-Value, Graphs, or Vectors
+Consistency	Strict ACID transactions	BASE (Eventual consistency, massive horizontal write scale)
+Relationships	Native multi-table JOINs & foreign keys	Denormalized/nested documents (avoids joins)
+Best AI/ML Role	User profiles, billing, structured ML feature stores	LLM chat logs (MongoDB), API rate-limit/cache (Redis), RAG embeddings (Qdrant)
+
+The Story & Memory TrickExport to Sheets
+
+🐍 Epilogue: Wiring SQL to Python & AI Pipelines (SQLAlchemy + Pandas)
+
+In production ML/AI engineering, you connect to your database via a pooled SQLAlchemy engine, pull SQL-engineered features straight into Pandas using parameterized queries (preventing SQL injection), and write predictions back atomically.
+python
+import pandas as pd
+from sqlalchemy import create_engine, text
+
+# 1. Initialize connection pool (swap URI for PostgreSQL/MySQL in production)
+engine = create_engine("sqlite:///enterprise_ai.db")
+
+# 2. Parameterized query (:min_salary prevents SQL injection)
+feature_query = text("""
+    SELECT 
+        e.emp_id,
+        e.name,
+        e.dept,
+        e.salary,
+        COUNT(s.sale_id) AS deal_count,
+        COALESCE(SUM(s.amount), 0) AS total_revenue
+    FROM employees e
+    LEFT JOIN sales s ON e.emp_id = s.emp_id
+    WHERE e.salary >= :min_salary
+    GROUP BY e.emp_id, e.name, e.dept, e.salary
+    ORDER BY total_revenue DESC
+""")
+
+df_ml = pd.read_sql(feature_query, con=engine, params={"min_salary": 90000})
+print(df_ml)
+Use code with caution.
+
+🖥️ Exact Console Output
+
+text
+   emp_id          name  dept  salary  deal_count  total_revenue
+0       3  Rohan (Lead)    AI  120000           2        13000.0
+1       4   Priya (Dev)    AI   90000           2        10000.0
+2       5  Vikram (Dev)  Data   90000           1         4000.0
+3       1   Arjun (CEO)  Exec  200000           0            0.0
+4       2    Meera (VP)    AI  150000           0            0.0
+
+
+1. ASCII Tree Diagram: How SQL Processes & Resolves Hierarchies
+
+text
+====================================================================================================
+                     SQL HIERARCHIES & RECURSIVE TREES: COMPLETE ARCHITECTURE
+====================================================================================================
+
+                              [1. SELF-REFERENCING SCHEMA]
+                         employees(emp_id PK, manager_id FK)
+                                         |
+                                         v
+                              [2. ROOT NODE (ANCHOR QUERY)]
+                            WHERE manager_id IS NULL  ---> Arjun (CEO) [Level 1]
+                                         |
+                                         v
+                              [3. RECURSIVE TRAVERSAL]
+                         JOIN child.manager_id = parent.emp_id
+                                         |
+                    +--------------------+--------------------+
+
+                    |                                         |
+                    v                                         v
+          [4. TOP-DOWN EXPANSION]                   [5. BOTTOM-UP ROLLUP]
+      - Depth / Level (`level + 1`)             - Subtree Team Size (`COUNT`)
+      - Breadcrumb Path (`A > B > C`)           - Subtree Total Sales (`SUM`)
+      - Indented Tree Print (`LPAD`)            - Management Chain (`Child -> CEO`)
+
+                    |                                         |
+                    +--------------------+--------------------+
+                                         |
+                                         v
+                             [6. DIALECT IMPLEMENTATION]
+                   PostgreSQL/MySQL/SQLite: WITH RECURSIVE
+                   Oracle Legacy/Exams:     START WITH ... CONNECT BY PRIOR
+====================================================================================================
+Use code with caution.
+
+2. Visual Data Tree (Our 6-Employee Practice Hierarchy)
+
+Hide Code
+Download diagram SVG
+ASCII
+  [1] Arjun (CEO)  | Dept: Exec | Salary: 200,000 | Direct Sales: 0 | Subtree Sales: 27,000
+   │
+   └── [2] Meera (VP)  | Dept: AI | Salary: 150,000 | Direct Sales: 0 | Subtree Sales: 27,000
+        │
+        ├── [3] Rohan (Lead)  | Dept: AI | Salary: 120,000 | Direct Sales: 13,000 | Subtree Sales: 23,000
+        │    │
+        │    └── [4] Priya (Dev)  | Dept: AI | Salary: 90,000 | Direct Sales: 10,000 | Subtree Sales: 10,000
+        │
+        └── [5] Vikram (Dev)  | Dept: Data | Salary: 90,000 | Direct Sales: 4,000 | Subtree Sales: 4,000
+             │
+             └── [6] Ananya (New)  | Dept: Data | Salary: 75,000 | Direct Sales: 0 | Subtree Sales: 0
+Use code with caution.
+
+3. Complete Hierarchy Queries & Exact Console Outputs
+
+
+Query A: Top-Down Tree with Indentation & Breadcrumb Paths (WITH RECURSIVE)
+
+Use Case: Rendering nested org charts, folder trees, or category breadcrumbs in an application.
+sql
+WITH RECURSIVE org_tree AS (
+    -- 1. Anchor Member: Start at the root (CEO)
+    SELECT 
+        emp_id,
+        name,
+        manager_id,
+        1 AS level,
+        CAST(name AS VARCHAR(500)) AS breadcrumb_path,
+        CAST(name AS VARCHAR(500)) AS visual_tree
+    FROM employees
+    WHERE manager_id IS NULL
+
+    UNION ALL
+
+    -- 2. Recursive Member: Attach direct reports to their manager
+    SELECT 
+        e.emp_id,
+        e.name,
+        e.manager_id,
+        ot.level + 1,
+        CAST(ot.breadcrumb_path || ' -> ' || e.name AS VARCHAR(500)),
+        CAST(REPEAT('    ', ot.level) || '└── ' || e.name AS VARCHAR(500))
+    FROM employees e
+    JOIN org_tree ot ON e.manager_id = ot.emp_id
+)
+SELECT 
+    level,
+    visual_tree,
+    breadcrumb_path
+FROM org_tree
+ORDER BY breadcrumb_path;
+Use code with caution.
+
+🖥️ Exact Console Output
+
+Hide Code
+Download diagram SVG
+ASCII
+level | visual_tree             | breadcrumb_path
+------+-------------------------+------------------------------------------------------------------
+1     | Arjun (CEO)             | Arjun (CEO)
+2     |     └── Meera (VP)      | Arjun (CEO) -> Meera (VP)
+3     |         └── Rohan (Lead)| Arjun (CEO) -> Meera (VP) -> Rohan (Lead)
+4     |             └── Priya   | Arjun (CEO) -> Meera (VP) -> Rohan (Lead) -> Priya (Dev)
+3     |         └── Vikram (Dev)| Arjun (CEO) -> Meera (VP) -> Vikram (Dev)
+4     |             └── Ananya  | Arjun (CEO) -> Meera (VP) -> Vikram (Dev) -> Ananya (New)
+Use code with caution.
+
+Query B: Bottom-Up Subtree Rollup (Total Sales Under Every Manager)
+
+Use Case: Calculating how much revenue each manager's entire reporting branch generated (direct + indirect reports).
+sql
+WITH RECURSIVE reporting_pairs AS (
+    -- Every employee counts as part of their own subtree
+    SELECT emp_id AS manager_id, emp_id AS subordinate_id
+    FROM employees
+
+    UNION ALL
+
+    -- Recursively map every ancestor manager to all downstream subordinates
+    SELECT rp.manager_id, e.emp_id
+    FROM reporting_pairs rp
+    JOIN employees e ON e.manager_id = rp.subordinate_id
+)
+SELECT 
+    m.emp_id,
+    m.name AS manager_name,
+    COUNT(DISTINCT rp.subordinate_id) - 1 AS total_team_size,
+    COALESCE(SUM(s.amount), 0) AS subtree_total_sales
+FROM employees m
+JOIN reporting_pairs rp ON m.emp_id = rp.manager_id
+LEFT JOIN sales s       ON rp.subordinate_id = s.emp_id
+GROUP BY m.emp_id, m.name
+ORDER BY m.emp_id;
+Use code with caution.
+
+🖥️ Exact Console Output
+
+text
+emp_id | manager_name | total_team_size | subtree_total_sales
+-------+--------------+-----------------+--------------------
+1      | Arjun (CEO)  | 5               | 27000.00
+2      | Meera (VP)   | 4               | 27000.00
+3      | Rohan (Lead) | 1               | 23000.00
+4      | Priya (Dev)  | 0               | 10000.00
+5      | Vikram (Dev) | 1               | 4000.00
+6      | Ananya (New) | 0               | 0.00
+Use code with caution.
+
+Query C: Bottom-Up Ancestor Chain (Tracing One Employee Up to the CEO)
+
+Use Case: Finding the approval chain for a specific employee (Priya, emp_id = 4).
+sql
+WITH RECURSIVE upward_chain AS (
+    SELECT emp_id, name, manager_id, 1 AS step
+    FROM employees
+    WHERE emp_id = 4  -- Start at Priya (Dev)
+
+    UNION ALL
+
+    SELECT m.emp_id, m.name, m.manager_id, uc.step + 1
+    FROM employees m
+    JOIN upward_chain uc ON m.emp_id = uc.manager_id
+)
+SELECT step, emp_id, name
+FROM upward_chain
+ORDER BY step;
+Use code with caution.
+
+🖥️ Exact Console Output
+
+text
+step | emp_id | name
+-----+--------+-------------
+1    | 4      | Priya (Dev)
+2    | 3      | Rohan (Lead)
+3    | 2      | Meera (VP)
+4    | 1      | Arjun (CEO)
+Use code with caution.
+
+Query D: Oracle Dialect Equivalent (CONNECT BY PRIOR)
+
+Use Case: Oracle SQL exams and legacy enterprise databases.
+sql
+SELECT 
+    LEVEL AS lvl,
+    LPAD(' ', (LEVEL - 1) * 4) || name AS visual_tree,
+    SYS_CONNECT_BY_PATH(name, ' -> ') AS breadcrumb_path,
+    CONNECT_BY_ISLEAF AS is_leaf_node
+FROM employees
+START WITH manager_id IS NULL
+CONNECT BY PRIOR emp_id = manager_id
+ORDER SIBLINGS BY emp_id;
+Use code with caution.
+
+🖥️ Exact Console Output
+
+Hide Code
+Download diagram SVG
+ASCII
+LVL | VISUAL_TREE             | BREADCRUMB_PATH                                                     | IS_LEAF_NODE
+----+-------------------------+---------------------------------------------------------------------+-------------
+1   | Arjun (CEO)             |  -> Arjun (CEO)                                                     | 0
+2   |     Meera (VP)          |  -> Arjun (CEO) -> Meera (VP)                                       | 0
+3   |         Rohan (Lead)    |  -> Arjun (CEO) -> Meera (VP) -> Rohan (Lead)                       | 0
+4   |             Priya (Dev) |  -> Arjun (CEO) -> Meera (VP) -> Rohan (Lead) -> Priya (Dev)        | 1
+3   |         Vikram (Dev)    |  -> Arjun (CEO) -> Meera (VP) -> Vikram (Dev)                       | 0
+4   |             Ananya (New)|  -> Arjun (CEO) -> Meera (VP) -> Vikram (Dev) -> Ananya (New)       | 1
+Use code with caution.
+
+⚠️ 3 Hierarchy Interview Traps to Remember
+
+1. Infinite Loop Protection (CYCLE): If dirty data makes A report to B and B report to A, a recursive query runs forever. In PostgreSQL 14+, add CYCLE emp_id SET is_cycle USING path (or CONNECT BY NOCYCLE in Oracle).
+2. UNION ALL vs. UNION inside Recursive CTEs: Always use UNION ALL between the anchor and recursive steps unless you specifically need deduplication per pass—UNION ALL is significantly faster and standard across SQL engines.
+3. Indexing manager_id: Primary keys (emp_id) are indexed automatically, but self-referencing foreign keys (manager_id) are not. Always run CREATE INDEX idx_emp_manager ON employees(manager_id); to prevent full table scans at every recursion level.
+
+
+
+Category	Already Covered in Detail	Missing or Only Briefly Mentioned
+1. DQL	SELECT, FROM, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT	DISTINCT, TOP (SQL Server syntax)
+2. DML	INSERT INTO ... VALUES, UPDATE ... SET, DELETE	None (all covered)
+3. DDL	CREATE, TRUNCATE	ALTER, DROP
+4. Joins & Set Ops	INNER JOIN, LEFT JOIN, ON, UNION, UNION ALL	RIGHT JOIN, FULL OUTER JOIN
+5. Constraints & Keys	PRIMARY KEY, FOREIGN KEY, NOT NULL, UNIQUE, CHECK, DEFAULT	None (all covered)
+6. Operators & Logic	AND, IS NULL / IS NOT NULL, CASE WHEN ... THEN ... ELSE ... END	OR, NOT, IN, BETWEEN, LIKE (%, _)
+7. DCL & TCL	COMMIT, ROLLBACK	GRANT, REVOKE, SAVEPOINT
+
+Coverage Audit: Your 7 Categories vs. What Was CoveredExport to Sheets
+
+Complete SQL Patch: All Missing Commands + Exact Outputs
+
+Run these right on top of your existing employees and sales tables to fill every remaining gap in your notes.
+
+1. DQL & Operators (DISTINCT, IN, BETWEEN, LIKE, OR, NOT)
+
+sql
+-- DISTINCT: Get unique departments
+SELECT DISTINCT dept FROM employees;
+
+-- IN, BETWEEN, LIKE, OR, NOT: Filter employees with pattern & range matching
+SELECT name, dept, salary
+FROM employees
+WHERE dept IN ('AI', 'Data')
+  AND salary BETWEEN 80000 AND 150000
+  AND (name LIKE '%(Dev)%' OR name NOT LIKE '%CEO%');
+Use code with caution.
+Exact Console Output:
+Hide Code
+Download diagram SVG
+ASCII
+-- Query 1 (DISTINCT):
+dept
+-----
+Exec
+AI
+Data
+
+-- Query 2 (Operators):
+name         | dept | salary
+-------------+------+-------
+Meera (VP)   | AI   | 150000
+Rohan (Lead) | AI   | 120000
+Priya (Dev)  | AI   | 90000
+Vikram (Dev) | Data | 90000
+Use code with caution.
+
+2. DDL (ALTER & DROP)
+
+sql
+-- ALTER: Add a new column, then remove it
+ALTER TABLE employees ADD COLUMN bonus INT DEFAULT 0;
+ALTER TABLE employees DROP COLUMN bonus;
+
+-- DROP: Permanently delete a temporary table
+CREATE TABLE temp_logs (id INT);
+DROP TABLE temp_logs;
+Use code with caution.
+Exact Console Output:
+text
+ALTER TABLE
+ALTER TABLE
+CREATE TABLE
+DROP TABLE
+Use code with caution.
+
+3. Joins (RIGHT JOIN & FULL OUTER JOIN)
+
+sql
+-- FULL OUTER JOIN: Keep all rows from both tables, matching where possible
+SELECT e.name, s.sale_id, s.amount
+FROM employees e
+FULL OUTER JOIN sales s ON e.emp_id = s.emp_id
+WHERE e.emp_id IN (1, 3);
+Use code with caution.
+(Note: RIGHT JOIN works identically to LEFT JOIN, except it preserves all rows from the right-hand table instead of the left-hand table.)
+Exact Console Output:
+text
+name         | sale_id | amount
+-------------+---------+--------
+Arjun (CEO)  | NULL    | NULL
+Rohan (Lead) | 101     | 5000.00
+Rohan (Lead) | 102     | 8000.00
+Use code with caution.
+
+4. DCL & TCL (GRANT, REVOKE, SAVEPOINT)
+
+sql
+-- DCL: Manage user permissions
+GRANT SELECT, INSERT ON sales TO analyst_role;
+REVOKE INSERT ON sales FROM analyst_role;
+
+-- TCL: Partial rollback using SAVEPOINT
+BEGIN;
+UPDATE employees SET salary = 95000 WHERE emp_id = 4;
+SAVEPOINT sp_priya_raise;
+
+UPDATE employees SET salary = 500000 WHERE emp_id = 6; -- Accidental raise
+ROLLBACK TO SAVEPOINT sp_priya_raise;                  -- Undoes only the 2nd update!
+COMMIT;                                                -- Keeps Priya's 95,000 raise
+Use code with caution.
+Exact Console Output:
+text
+GRANT
+REVOKE
+BEGIN
+UPDATE 1
+SAVEPOINT
+UPDATE 1
+ROLLBACK
+COMMIT
+
+
+ Complete SQL Ecosystem Map
+
+Hide Code
+Download diagram SVG
+ASCII
+====================================================================================================
+                       THE COMPLETE SQL COMMAND & QUERY UNIVERSE
+====================================================================================================
+
+  [1. DDL & CONSTRAINTS] ---------> CREATE, ALTER, DROP, TRUNCATE, CREATE INDEX
+        (Schema & Integrity)        PRIMARY KEY, FOREIGN KEY, NOT NULL, UNIQUE, CHECK, DEFAULT
+                |
+                v
+  [2. DML & UPSERT] --------------> INSERT INTO ... VALUES, UPDATE ... SET, DELETE, ON CONFLICT
+        (Data Mutation)
+                |
+                v
+  [3. DCL & TCL] -----------------> GRANT, REVOKE | BEGIN, SAVEPOINT, ROLLBACK, COMMIT
+        (Security & ACID)
+                |
+                v
+  [4. DQL & OPERATORS] -----------> SELECT, DISTINCT, FROM, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT
+        (Querying & Logic)          AND, OR, NOT, IN, BETWEEN, LIKE (%/_), IS NULL, CASE WHEN
+                |
+                v
+  [5. JOINS & SET OPERATORS] -----> INNER, LEFT, RIGHT, FULL OUTER, SELF JOIN, ON, UNION / UNION ALL
+        (Multi-Table Logic)
+                |
+                v
+  [6. ADVANCED ANALYTICS] --------> Subqueries, CTEs (WITH), Recursive Trees, Window Functions
+        (AI/ML & Reporting)         ROW_NUMBER, RANK, DENSE_RANK, LAG, LEAD, SUM OVER, EXPLAIN ANALYZE
+====================================================================================================
+Use code with caution.
+
+1. DDL & Constraints (CREATE, ALTER, DROP, TRUNCATE, INDEX)
+
+sql
+-- CREATE tables with all 6 constraints + self-referencing hierarchy FK
+CREATE TABLE departments (
+    dept_id INT PRIMARY KEY,
+    dept_name VARCHAR(30) UNIQUE NOT NULL
+);
+
+CREATE TABLE employees (
+    emp_id INT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL,
+    email VARCHAR(100) UNIQUE,
+    dept_id INT REFERENCES departments(dept_id),
+    manager_id INT REFERENCES employees(emp_id),
+    salary INT CHECK (salary > 0),
+    status VARCHAR(20) DEFAULT 'Active'
+);
+
+CREATE TABLE sales (
+    sale_id INT PRIMARY KEY,
+    emp_id INT REFERENCES employees(emp_id) ON DELETE CASCADE,
+    amount DECIMAL(10, 2),
+    sale_date DATE NOT NULL
+);
+
+-- CREATE INDEX for fast lookups
+CREATE INDEX idx_sales_emp_date ON sales(emp_id, sale_date);
+
+-- ALTER: Add and drop a column
+ALTER TABLE employees ADD COLUMN bonus INT DEFAULT 0;
+ALTER TABLE employees DROP COLUMN bonus;
+
+-- TRUNCATE (clears rows, keeps table) vs. DROP (deletes table completely)
+CREATE TABLE temp_audit (id INT);
+INSERT INTO temp_audit VALUES (1), (2);
+TRUNCATE TABLE temp_audit;
+DROP TABLE temp_audit;
+Use code with caution.
+Exact Console Output:
+text
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+ALTER TABLE
+ALTER TABLE
+CREATE TABLE
+INSERT 0 2
+TRUNCATE TABLE
+DROP TABLE
+Use code with caution.
+
+2. DML & Upsert (INSERT, UPDATE, DELETE, ON CONFLICT)
+
+sql
+-- INSERT INTO ... VALUES
+INSERT INTO departments VALUES (10, 'AI'), (20, 'Data'), (30, 'Sales');
+
+INSERT INTO employees (emp_id, name, email, dept_id, manager_id, salary) VALUES
+    (1, 'Arjun (CEO)',   'arjun@co.com',  10,   NULL, 200000),
+    (2, 'Meera (VP)',    'meera@co.com',  10,   1,    150000),
+    (3, 'Rohan (Lead)',  'rohan@co.com',  20,   2,    120000),
+    (4, 'Priya (Dev)',   'priya@co.com',  20,   3,     90000),
+    (5, 'Vikram (Dev)',  NULL,            NULL, 2,     75000);
+
+INSERT INTO sales VALUES
+    (101, 2, 6000.00, '2026-12-01'),
+    (102, 3, 5000.00, '2026-12-05'),
+    (103, 3, 8000.00, '2026-12-12'),
+    (104, 4, 4000.00, '2026-12-15'),
+    (105, 4, NULL,    '2026-12-20');
+
+-- UPDATE ... SET
+UPDATE employees SET salary = 95000, status = 'Senior' WHERE emp_id = 4;
+
+-- DELETE specific row
+DELETE FROM sales WHERE sale_id = 105;
+
+-- UPSERT (Atomic Insert or Update)
+INSERT INTO departments (dept_id, dept_name)
+VALUES (30, 'Enterprise Sales')
+ON CONFLICT (dept_id) DO UPDATE SET dept_name = EXCLUDED.dept_name;
+Use code with caution.
+Exact Console Output:
+text
+INSERT 0 3
+INSERT 0 5
+INSERT 0 5
+UPDATE 1
+DELETE 1
+INSERT 0 1
+Use code with caution.
+
+3. DCL & TCL (GRANT, REVOKE, BEGIN, SAVEPOINT, ROLLBACK, COMMIT)
+
+sql
+-- DCL: Permissions management
+GRANT SELECT, INSERT ON sales TO analyst_user;
+REVOKE INSERT ON sales FROM analyst_user;
+
+-- TCL: Transaction control with partial rollback
+BEGIN;
+
+UPDATE employees SET salary = 125000 WHERE emp_id = 3;
+SAVEPOINT sp_rohan_raise;
+
+UPDATE employees SET salary = 999999 WHERE emp_id = 5; -- Mistake
+ROLLBACK TO SAVEPOINT sp_rohan_raise;                  -- Undo only Vikram's change
+
+COMMIT;                                                -- Permanently save Rohan's raise
+Use code with caution.
+Exact Console Output:
+text
+GRANT
+REVOKE
+BEGIN
+UPDATE 1
+SAVEPOINT
+UPDATE 1
+ROLLBACK
+COMMIT
+Use code with caution.
+
+4. DQL & Operators (SELECT, DISTINCT, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT, CASE)
+
+sql
+-- Query 4A: DISTINCT + IN, BETWEEN, LIKE, AND, OR, NOT, IS NULL + CASE WHEN + ORDER BY + LIMIT
+SELECT DISTINCT
+    name,
+    salary,
+    CASE 
+        WHEN salary >= 150000 THEN 'Executive'
+        WHEN salary >= 100000 THEN 'Lead'
+        ELSE 'Developer'
+    END AS band
+FROM employees
+WHERE dept_id IN (10, 20)
+  AND salary BETWEEN 90000 AND 200000
+  AND (name LIKE '%(VP)%' OR name NOT LIKE '%CEO%')
+  AND email IS NOT NULL
+ORDER BY salary DESC
+LIMIT 3;
+
+-- Query 4B: Aggregate Functions + GROUP BY + HAVING
+SELECT 
+    dept_id,
+    COUNT(emp_id) AS headcount,
+    ROUND(AVG(salary), 0) AS avg_salary,
+    SUM(salary) AS total_budget
+FROM employees
+WHERE dept_id IS NOT NULL          -- Filters raw rows BEFORE grouping
+GROUP BY dept_id
+HAVING AVG(salary) > 120000        -- Filters aggregated groups AFTER grouping
+ORDER BY avg_salary DESC;
+Use code with caution.
+Exact Console Output:
+text
+-- Query 4A Output:
+name         | salary | band
+-------------+--------+----------
+Meera (VP)   | 150000 | Executive
+Rohan (Lead) | 125000 | Lead
+Priya (Dev)  | 95000  | Developer
+
+-- Query 4B Output:
+dept_id | headcount | avg_salary | total_budget
+--------+-----------+------------+-------------
+10      | 2         | 175000     | 350000
+Use code with caution.
+
+5. Joins & Set Operators (INNER, LEFT, RIGHT, FULL OUTER, SELF JOIN, UNION, UNION ALL)
+
+sql
+-- 5A. INNER JOIN (Only matched rows in both tables; drops Vikram)
+SELECT e.name, d.dept_name
+FROM employees e
+INNER JOIN departments d ON e.dept_id = d.dept_id;
+
+-- 5B. LEFT JOIN + SELF JOIN (All employees, their manager, and department)
+SELECT 
+    e.name AS employee,
+    COALESCE(m.name, 'Root') AS manager,
+    COALESCE(d.dept_name, 'Unassigned') AS department
+FROM employees e
+LEFT JOIN employees m   ON e.manager_id = m.emp_id
+LEFT JOIN departments d ON e.dept_id = d.dept_id;
+
+-- 5C. RIGHT JOIN (All departments, even with 0 employees; keeps Enterprise Sales)
+SELECT COALESCE(e.name, 'No Staff') AS employee, d.dept_name
+FROM employees e
+RIGHT JOIN departments d ON e.dept_id = d.dept_id;
+
+-- 5D. FULL OUTER JOIN (All employees AND all departments combined)
+SELECT e.name, d.dept_name
+FROM employees e
+FULL OUTER JOIN departments d ON e.dept_id = d.dept_id;
+
+-- 5E. UNION (deduplicates) vs. UNION ALL (keeps duplicates)
+SELECT name FROM employees WHERE dept_id = 10
+UNION
+SELECT name FROM employees WHERE salary >= 150000;
+Use code with caution.
+Exact Console Output:
+text
+-- 5A (INNER JOIN):
+name         | dept_name
+-------------+----------
+Arjun (CEO)  | AI
+Meera (VP)   | AI
+Rohan (Lead) | Data
+Priya (Dev)  | Data
+
+-- 5B (LEFT + SELF JOIN):
+employee     | manager      | department
+-------------+--------------+-----------
+Arjun (CEO)  | Root         | AI
+Meera (VP)   | Arjun (CEO)  | AI
+Rohan (Lead) | Meera (VP)   | Data
+Priya (Dev)  | Rohan (Lead) | Data
+Vikram (Dev) | Meera (VP)   | Unassigned
+
+-- 5C (RIGHT JOIN):
+employee     | dept_name
+-------------+-----------------
+Arjun (CEO)  | AI
+Meera (VP)   | AI
+Rohan (Lead) | Data
+Priya (Dev)  | Data
+No Staff     | Enterprise Sales
+
+-- 5D (FULL OUTER JOIN):
+name         | dept_name
+-------------+-----------------
+Arjun (CEO)  | AI
+Meera (VP)   | AI
+Rohan (Lead) | Data
+Priya (Dev)  | Data
+Vikram (Dev) | NULL
+NULL         | Enterprise Sales
+
+-- 5E (UNION):
+name
+------------
+Arjun (CEO)
+Meera (VP)
+Use code with caution.
+
+6. Advanced Analytics (Subqueries, CTEs, Recursive Trees, Window Functions, EXPLAIN ANALYZE)
+
+sql
+-- 6A. Correlated Subquery: Employees earning above their own department's average
+SELECT name, dept_id, salary
+FROM employees e1
+WHERE salary > (
+    SELECT AVG(salary) FROM employees e2 WHERE e2.dept_id = e1.dept_id
+);
+
+-- 6B. CTE + Window Functions (DENSE_RANK, LAG, SUM OVER)
+WITH sales_analytics AS (
+    SELECT 
+        e.name,
+        s.sale_date,
+        s.amount,
+        DENSE_RANK() OVER (PARTITION BY s.emp_id ORDER BY s.amount DESC) AS rank_in_emp,
+        LAG(s.amount) OVER (PARTITION BY s.emp_id ORDER BY s.sale_date) AS prev_sale,
+        SUM(s.amount) OVER (PARTITION BY s.emp_id ORDER BY s.sale_date) AS running_total
+    FROM sales s
+    JOIN employees e ON s.emp_id = e.emp_id
+)
+SELECT * FROM sales_analytics;
+
+-- 6C. Recursive CTE: Full Org Hierarchy Tree
+WITH RECURSIVE org_tree AS (
+    SELECT emp_id, name, manager_id, 1 AS level, CAST(name AS VARCHAR(300)) AS path
+    FROM employees
+    WHERE manager_id IS NULL
+    UNION ALL
+    SELECT e.emp_id, e.name, e.manager_id, ot.level + 1, CAST(ot.path || ' -> ' || e.name AS VARCHAR(300))
+    FROM employees e
+    JOIN org_tree ot ON e.manager_id = ot.emp_id
+)
+SELECT level, path FROM org_tree ORDER BY path;
+
+-- 6D. Query Optimization Diagnosis
+EXPLAIN ANALYZE
+SELECT * FROM sales WHERE emp_id = 3 AND sale_date >= '2026-12-01';
+Use code with caution.
+Exact Console Output:
+text
+-- 6A (Correlated Subquery):
+name         | dept_id | salary
+-------------+---------+-------
+Arjun (CEO)  | 10      | 200000
+Rohan (Lead) | 20      | 125000
+
+-- 6B (Window Functions):
+name         | sale_date  | amount  | rank_in_emp | prev_sale | running_total
+-------------+------------+---------+-------------+-----------+--------------
+Meera (VP)   | 2026-12-01 | 6000.00 | 1           | NULL      | 6000.00
+Rohan (Lead) | 2026-12-05 | 5000.00 | 2           | NULL      | 5000.00
+Rohan (Lead) | 2026-12-12 | 8000.00 | 1           | 5000.00   | 13000.00
+Priya (Dev)  | 2026-12-15 | 4000.00 | 1           | NULL      | 4000.00
+
+-- 6C (Recursive Tree):
+level | path
+------+------------------------------------------------------------
+1     | Arjun (CEO)
+2     | Arjun (CEO) -> Meera (VP)
+3     | Arjun (CEO) -> Meera (VP) -> Rohan (Lead)
+4     | Arjun (CEO) -> Meera (VP) -> Rohan (Lead) -> Priya (Dev)
+3     | Arjun (CEO) -> Meera (VP) -> Vikram (Dev)
+
+-- 6D (EXPLAIN ANALYZE):
+Index Scan using idx_sales_emp_date on sales  (cost=0.14..8.16 rows=2 width=22) (actual time=0.014..0.016 rows=2 loops=1)
+  Index Cond: ((emp_id = 3) AND (sale_date >= '2026-12-01'::date))
+
+
+  ASCII
+====================================================================================================
+                     ADVANCED SQL ENGINEERING: DEEP-DIVE ARCHITECTURE
+====================================================================================================
+
+  [1. DATABASE OBJECTS] ----------> Views, Materialized Views, Stored Procedures, Triggers
+        (Automation & Reuse)
+                |
+                v
+  [2. CONCURRENCY & LOCKS] -------> Isolation Levels (Read Committed -> Serializable), MVCC, Deadlocks
+        (Multi-User Safety)
+                |
+                v
+  [3. DATA WAREHOUSE PATTERNS] ---> Star Schema (Fact vs. Dimension), SCD Type 2, ROLLUP / CUBE
+        (Analytics & BI)
+                |
+                v
+  [4. MODERN POSTGRES + AI] ------> JSONB Queries, Partitioning, pgvector (Semantic Similarity Search)
+        (Production Scale & RAG)
+====================================================================================================
+Use code with caution.
+
+📖 Deep Dive 1: Views, Materialized Views, Triggers & Procedures
+
+
+The Story & Memory Trick
+
+• View (CREATE VIEW): A saved virtual query—re-runs every time you query it (always fresh, takes zero extra disk space).
+• Materialized View (CREATE MATERIALIZED VIEW): Saves the physical result on disk like a snapshot—instant reads (0.1 ms) for heavy dashboards, refreshed on a schedule (REFRESH MATERIALIZED VIEW).
+• Trigger: An automatic event listener (AFTER INSERT/UPDATE/DELETE) that runs a function automatically—ideal for audit logs.
+sql
+-- 1. Materialized View: Pre-compute heavy revenue metrics for fast API reads
+CREATE MATERIALIZED VIEW mv_emp_revenue AS
+SELECT 
+    e.emp_id,
+    e.name,
+    COALESCE(SUM(s.amount), 0) AS total_revenue
+FROM employees e
+LEFT JOIN sales s ON e.emp_id = s.emp_id
+GROUP BY e.emp_id, e.name;
+
+-- Refresh snapshot when underlying sales data updates
+REFRESH MATERIALIZED VIEW mv_emp_revenue;
+
+-- 2. Audit Trigger: Automatically log every salary change
+CREATE TABLE salary_audit (
+    audit_id SERIAL PRIMARY KEY,
+    emp_id INT,
+    old_salary INT,
+    new_salary INT,
+    changed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE OR REPLACE FUNCTION log_salary_change() RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.salary <> OLD.salary THEN
+        INSERT INTO salary_audit (emp_id, old_salary, new_salary)
+        VALUES (OLD.emp_id, OLD.salary, NEW.salary);
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_salary_audit
+AFTER UPDATE ON employees
+FOR EACH ROW EXECUTE FUNCTION log_salary_change();
+Use code with caution.
+
+📖 Deep Dive 2: Concurrency, Isolation Levels & Row Locking
+
+
+The Story & Memory Trick
+
+When two FastAPI workers read and update the same wallet balance at the exact same millisecond, race conditions happen. Modern databases use MVCC (Multi-Version Concurrency Control) so readers never block writers, plus explicit row locks (FOR UPDATE) for critical mutations.
+
+Isolation Level	Dirty Read?	Non-Repeatable Read?	Phantom Read?	Best Use Case
+Read Uncommitted	Possible	Possible	Possible	Almost never used in production
+Read Committed (PostgreSQL Default)	Prevented	Possible	Possible	General CRUD APIs
+Repeatable Read (MySQL InnoDB Default)	Prevented	Prevented	Prevented (PG)	Financial reports & consistent snapshots
+Serializable	Prevented	Prevented	Prevented	High-stakes banking ledgers (slowest)
+
+The Story & Memory TrickExport to Sheets
+sql
+-- Locking a specific row during a critical update so two workers cannot overwrite each other
+BEGIN;
+
+SELECT salary FROM employees WHERE emp_id = 4 FOR UPDATE;
+UPDATE employees SET salary = salary + 5000 WHERE emp_id = 4;
+
+COMMIT;
+Use code with caution.
+
+📖 Deep Dive 3: Data Warehousing (Star Schema, ROLLUP, SCD Type 2)
+
+
+The Story & Memory Trick
+
+OLTP databases (3NF) optimize fast writes; OLAP Data Warehouses (Star Schema) optimize fast analytics by placing a central Fact Table (fact_sales with metrics) surrounded by Dimension Tables (dim_users, dim_time, dim_products).
+• GROUP BY ROLLUP: Generates subtotals and a grand total in one pass.
+• SCD Type 2 (Slowly Changing Dimension): Preserves historical changes (e.g., when Rohan moves from Data to AI, close his old row with end_date and insert a new active row with is_current = TRUE).
+sql
+-- Multi-level subtotals + Grand Total using ROLLUP
+SELECT 
+    COALESCE(CAST(dept_id AS VARCHAR), 'ALL_DEPTS') AS department,
+    COALESCE(status, 'DEPT_SUBTOTAL') AS status,
+    COUNT(*) AS emp_count,
+    SUM(salary) AS total_salary
+FROM employees
+GROUP BY ROLLUP(dept_id, status);
+
+
+ Exact Console Output
+
+text
+department | status        | emp_count | total_salary
+-----------+---------------+-----------+-------------
+10         | Active        | 2         | 350000
+10         | DEPT_SUBTOTAL | 2         | 350000
+20         | Active        | 1         | 125000
+20         | Senior        | 1         | 95000
+20         | DEPT_SUBTOTAL | 2         | 220000
+NULL       | Active        | 1         | 75000
+NULL       | DEPT_SUBTOTAL | 1         | 75000
+ALL_DEPTS  | DEPT_SUBTOTAL | 5         | 645000
+Use code with caution.
+
+📖 Deep Dive 4: Modern PostgreSQL for AI (JSONB, Partitioning, pgvector)
+
+
+The Story & Memory Trick
+
+You don't always need MongoDB or Pinecone. PostgreSQL natively stores indexed JSON documents (JSONB), splits massive tables by date (PARTITION BY RANGE), and runs vector cosine-similarity searches for RAG apps using pgvector.
+sql
+-- 1. JSONB: Store & query semi-structured LLM metadata inside PostgreSQL
+CREATE TABLE llm_logs (
+    log_id SERIAL PRIMARY KEY,
+    metadata JSONB NOT NULL
+);
+
+INSERT INTO llm_logs (metadata) VALUES 
+    ('{"model": "gpt-4o", "tokens": 450, "cache_hit": true}'),
+    ('{"model": "claude-3.5", "tokens": 1200, "cache_hit": false}');
+
+-- Query inside JSONB (->> extracts as text)
+SELECT log_id, metadata->>'model' AS model_name
+FROM llm_logs
+WHERE (metadata->>'tokens')::INT > 500;
+
+-- 2. Table Partitioning: Split a 100M-row table by year for instant pruning
+CREATE TABLE events_partitioned (
+    event_id INT,
+    event_date DATE NOT NULL,
+    payload TEXT
+) PARTITION BY RANGE (event_date);
+
+CREATE TABLE events_2026 PARTITION OF events_partitioned
+    FOR VALUES FROM ('2026-01-01') TO ('2027-01-01');
+
+-- 3. pgvector: Semantic RAG search directly inside SQL (<=> is cosine distance)
+CREATE EXTENSION IF NOT EXISTS vector;
+
+CREATE TABLE doc_chunks (
+    chunk_id SERIAL PRIMARY KEY,
+    content TEXT,
+    embedding vector(3) -- 1536 in OpenAI embeddings
+);
+
+INSERT INTO doc_chunks (content, embedding) VALUES
+    ('SQL indexes speed up reads', '[0.12, 0.85, 0.33]'),
+    ('Docker packages Python apps', '[0.91, 0.10, 0.05]');
+
+SELECT content, 1 - (embedding <=> '[0.10, 0.88, 0.30]') AS cosine_similarity
+FROM doc_chunks
+ORDER BY embedding <=> '[0.10, 0.88, 0.30]'
+LIMIT 1;
+Use code with caution.
+
+🧩 Bonus: 3 Classic FAANG / Data Engineering SQL Interview Patterns
+
+1. Gaps & Islands (Consecutive Active Days): Subtract ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY login_date) from login_date—consecutive dates produce the exact same anchor date!
+2. Deduplicating Dirty Rows: Use WITH cte AS (SELECT *, ROW_NUMBER() OVER (PARTITION BY email ORDER BY updated_at DESC) AS rn FROM users) DELETE FROM users WHERE id IN (SELECT id FROM cte WHERE rn > 1);
+3. Top-N Per Group: Use DENSE_RANK() OVER (PARTITION BY dept_id ORDER BY salary DESC) AS rnk inside a CTE, then filter WHERE rnk <= 3.
+
+
+ASCII
+====================================================================================================
+                  SQL INTERNALS, QUERY TUNING & DISTRIBUTED SCALING MAP
+====================================================================================================
+
+  [1. QUERY PIPELINE] ----------> Parser -> Rewriter -> Cost-Based Optimizer -> Executor
+        (Inside the Engine)
+                |
+                v
+  [2. PHYSICAL JOIN ALGOS] -----> Nested Loop (Small + Index) | Hash Join (Large) | Merge Join (Sorted)
+        (How Tables Merge)
+                |
+                v
+  [3. STORAGE & DURABILITY] ----> Heap Pages (8KB) -> Shared Buffers (RAM) -> WAL (Write-Ahead Log)
+        (How Disk Writes Work)
+                |
+                v
+  [4. PRODUCTION SCALING] ------> PgBouncer (Pooling) -> Read Replicas -> Horizontal Sharding
+        (Millions of Users)
+====================================================================================================
+Use code with caution.
+
+📖 Chapter 1: Inside the Query Optimizer & Physical Join Algorithms
+
+
+The Story & Memory Trick
+
+When you write INNER JOIN, you tell SQL what you want, not how to get it. The Cost-Based Optimizer (CBO) inspects table statistics (pg_statistic) and picks one of three physical join algorithms:
+
+Physical Join Type	How It Works	When the Optimizer Picks It
+Nested Loop Join	Loops through outer table rows and probes inner table via an index (O(N log M)).	One table is small (< 1,000 rows) AND the join column is indexed.
+Hash Join	Builds an in-memory hash table of the smaller table, then scans the larger table once (O(N + M)).	Joining two large, unsorted tables with no useful index on the join key.
+Merge Join	Walks two already-sorted streams side-by-side like a zipper (O(N + M)).	Both tables are large AND already sorted (e.g., via B-Tree indexes).
+
+The Story & Memory TrickExport to Sheets
+
+📖 Chapter 2: Reading EXPLAIN (ANALYZE, BUFFERS) Like a Pro
+
+
+The Story & Memory Trick
+
+Running EXPLAIN alone only shows the optimizer's guess. Adding (ANALYZE, BUFFERS) actually executes the query and reveals the truth: shared hits (fast RAM reads) vs. shared reads (slow disk reads).
+sql
+-- 1. Update table statistics so the optimizer doesn't make stale guesses
+ANALYZE sales;
+
+-- 2. Inspect real execution time, row estimates vs. actual rows, and RAM/Disk buffers
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT e.name, SUM(s.amount)
+FROM employees e
+JOIN sales s ON e.emp_id = s.emp_id
+WHERE s.sale_date >= '2026-12-01'
+GROUP BY e.name;
+Use code with caution.
+
+🖥️ Exact Console Output & How to Read It
+
+text
+HashAggregate  (cost=18.50..18.55 rows=4 width=44) (actual time=0.042..0.044 rows=3 loops=1)
+  Group Key: e.name
+  Buffers: shared hit=3
+  ->  Hash Join  (cost=12.15..18.45 rows=4 width=22) (actual time=0.028..0.033 rows=4 loops=1)
+        Hash Cond: (s.emp_id = e.emp_id)
+        Buffers: shared hit=3
+        ->  Index Scan using idx_sales_emp_date on sales s  (cost=0.14..6.20 rows=4 width=14) (actual time=0.011..0.013 rows=4 loops=1)
+              Index Cond: (sale_date >= '2026-12-01'::date)
+              Buffers: shared hit=2
+        ->  Hash  (cost=11.50..11.50 rows=5 width=16) (actual time=0.009..0.010 rows=5 loops=1)
+              Buckets: 1024  Batches: 1  Memory Usage: 9kB
+              ->  Seq Scan on employees e  (cost=0.00..11.50 rows=5 width=16) (actual time=0.004..0.005 rows=5 loops=1)
+                    Buffers: shared hit=1
+Planning Time: 0.145 ms
+Execution Time: 0.078 ms
+Use code with caution.
+3 Red Flags to Spot Instantly in Production:
+1. rows=500000 (actual) vs. rows=10 (estimated): Stale statistics—run ANALYZE table_name;.
+2. Batches: 8 (Disk Spill) inside a Hash Join: work_mem is too small, forcing PostgreSQL to spill hash tables onto slow disk.
+3. Buffers: shared read=45000: Data wasn't in RAM (shared hit), causing heavy disk I/O—add a covering index (INCLUDE).
+
+📖 Chapter 3: Covering Indexes, Partial Indexes & WAL Internals
+
+
+The Story & Memory Trick
+
+• Covering Index (INCLUDE): Normally, an Index Scan finds the row pointer in the index, then jumps to the main table heap (Heap Fetch) to grab extra columns. Adding INCLUDE stores those extra columns inside the index itself, enabling an ultra-fast Index-Only Scan.
+• Partial Index (WHERE): If 95% of your orders are 'Completed' and your API only queries 'Pending' orders, index only the 'Pending' rows—reducing index size by 95%!
+• WAL (Write-Ahead Log): Before modifying any data page on disk, PostgreSQL appends the change sequentially to the WAL. If the server crashes mid-write, it replays the WAL on reboot to guarantee Durability (ACID).
+sql
+-- 1. Covering Index: Enables Index-Only Scan without touching the main table
+CREATE INDEX idx_sales_covering ON sales(emp_id, sale_date) INCLUDE (amount);
+
+-- 2. Partial Index: Only indexes unpaid/high-value deals, saving RAM & write overhead
+CREATE INDEX idx_high_value_sales ON sales(emp_id) WHERE amount > 5000;
+Use code with caution.
+
+📖 Chapter 4: Scaling SQL to Millions of Users (Pooling, Replicas & Sharding)
+
+
+The Story & Memory Trick
+
+When your FastAPI backend scales from 10 to 10,000 concurrent users, PostgreSQL crashes if every worker opens a raw TCP connection (~10 MB RAM per connection).
+1. Connection Pooling (PgBouncer): Sits between FastAPI and PostgreSQL, multiplexing 5,000 incoming app requests onto 50 reusable database connections.
+2. Primary + Read Replicas: All INSERT/UPDATE/DELETE queries go to the Primary node, which streams WAL logs asynchronously to Read Replicas that serve heavy SELECT analytics and BI dashboards.
+3. Horizontal Sharding: When a single database exceeds terabytes of writes, split rows across multiple independent database servers using a Shard Key (e.g., user_id % 4 or geographic region).
+
+
+
+🎯 Interview Problem 1: Top-N Per Group (DENSE_RANK vs. ROW_NUMBER)
+
+The Prompt: Find the top 2 highest-paid employees in each department. If two employees tie for 2nd place, include both.
+sql
+WITH ranked_salaries AS (
+    SELECT 
+        d.dept_name,
+        e.name,
+        e.salary,
+        DENSE_RANK() OVER (
+            PARTITION BY e.dept_id 
+            ORDER BY e.salary DESC
+        ) AS salary_rank
+    FROM employees e
+    JOIN departments d ON e.dept_id = d.dept_id
+)
+SELECT dept_name, name, salary, salary_rank
+FROM ranked_salaries
+WHERE salary_rank <= 2
+ORDER BY dept_name, salary_rank;
+Use code with caution.
+
+🖥️ Exact Console Output
+
+text
+dept_name | name         | salary | salary_rank
+----------+--------------+--------+------------
+AI        | Arjun (CEO)  | 200000 | 1
+AI        | Meera (VP)   | 150000 | 2
+Data      | Rohan (Lead) | 125000 | 1
+Data      | Priya (Dev)  | 95000  | 2
+Use code with caution.
+(Interview Tip: Always ask the interviewer how ties should be handled—use DENSE_RANK() to include ties without skipping ranks, or ROW_NUMBER() to force strictly 2 rows per group.)
+
+🎯 Interview Problem 2: Gaps & Islands (Consecutive Active Days Streak)
+
+The Prompt: Given a user_logins table, find the longest streak of consecutive login days for each user.
+sql
+CREATE TABLE user_logins (
+    user_id INT,
+    login_date DATE
+);
+
+INSERT INTO user_logins VALUES
+    (1, '2026-12-01'), (1, '2026-12-02'), (1, '2026-12-03'), -- 3-day island
+    (1, '2026-12-06'), (1, '2026-12-07'),                     -- 2-day island
+    (2, '2026-12-01'), (2, '2026-12-05');                     -- Two 1-day islands
+
+WITH deduplicated_logins AS (
+    SELECT DISTINCT user_id, login_date FROM user_logins
+),
+islands AS (
+    SELECT 
+        user_id,
+        login_date,
+        -- Subtracting an incrementing integer from consecutive dates yields a constant anchor date!
+        login_date - (ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY login_date))::INT AS island_group
+    FROM deduplicated_logins
+),
+streaks AS (
+    SELECT 
+        user_id,
+        MIN(login_date) AS streak_start,
+        MAX(login_date) AS streak_end,
+        COUNT(*) AS streak_days
+    FROM islands
+    GROUP BY user_id, island_group
+)
+SELECT user_id, MAX(streak_days) AS max_consecutive_days
+FROM streaks
+GROUP BY user_id
+ORDER BY user_id;
+Use code with caution.
+
+🖥️ Exact Console Output
+
+text
+user_id | max_consecutive_days
+--------+---------------------
+1       | 3
+2       | 1
+Use code with caution.
+
+🎯 Interview Problem 3: Day-1 User Retention Cohort (LEFT JOIN + Date Math)
+
+The Prompt: Calculate the Day-1 Retention Rate (percentage of users who logged back in exactly 1 day after their first-ever login date).
+sql
+WITH first_login AS (
+    SELECT user_id, MIN(login_date) AS cohort_date
+    FROM user_logins
+    GROUP BY user_id
+)
+SELECT 
+    f.cohort_date,
+    COUNT(DISTINCT f.user_id) AS total_new_users,
+    COUNT(DISTINCT l.user_id) AS retained_day_1,
+    ROUND(
+        100.0 * COUNT(DISTINCT l.user_id) / COUNT(DISTINCT f.user_id), 
+        2
+    ) AS day_1_retention_pct
+FROM first_login f
+LEFT JOIN user_logins l 
+    ON f.user_id = l.user_id 
+   AND l.login_date = f.cohort_date + INTERVAL '1 day'
+GROUP BY f.cohort_date
+ORDER BY f.cohort_date;
+
+ASCII
+cohort_date | total_new_users | retained_day_1 | day_1_retention_pct
+------------+-----------------+----------------+--------------------
+2026-12-01  | 2               | 1              | 50.00
+Use code with caution.
+
+🎯 Interview Problem 4: Rolling 7-Day Moving Average (ROWS BETWEEN)
+
+The Prompt: Compute each day's 3-day rolling average sales amount ordered chronologically.
+sql
+WITH daily_sales AS (
+    SELECT sale_date, SUM(amount) AS daily_total
+    FROM sales
+    GROUP BY sale_date
+)
+SELECT 
+    sale_date,
+    daily_total,
+    ROUND(
+        AVG(daily_total) OVER (
+            ORDER BY sale_date 
+            ROWS BETWEEN 2 PRECEDING AND CURRENT ROW
+        ), 
+        2
+    ) AS rolling_3_day_avg
+FROM daily_sales
+ORDER BY sale_date;
+Use code with caution.
+
+🖥️ Exact Console Output
+
+text
+sale_date  | daily_total | rolling_3_day_avg
+-----------+-------------+------------------
+2026-12-01 | 6000.00     | 6000.00
+2026-12-05 | 5000.00     | 5500.00
+2026-12-12 | 8000.00     | 6333.33
+2026-12-15 | 4000.00     | 5666.67
+Use code with caution.
+
+🎯 Interview Problem 5: Finding Median Salary Without PERCENTILE_CONT
+
+The Prompt: Calculate the median salary across all employees using pure ANSI SQL (ROW_NUMBER + COUNT OVER).
+sql
+WITH ordered_salaries AS (
+    SELECT 
+        salary,
+        ROW_NUMBER() OVER (ORDER BY salary) AS rn,
+        COUNT(*) OVER () AS total_rows
+    FROM employees
+)
+SELECT ROUND(AVG(salary), 2) AS median_salary
+FROM ordered_salaries
+WHERE rn IN (FLOOR((total_rows + 1) / 2.0), CEIL((total_rows + 1) / 2.0));
+Use code with caution.
+
+🖥️ Exact Console Output
+
+text
+median_salary
+-------------
+125000.00
+
+
+ASCII
+====================================================================================================
+                     SQL AGGREGATE FUNCTIONS & GROUPING HIERARCHY MAP
+====================================================================================================
+
+                              [SQL AGGREGATE ENGINE]
+               (Collapses N input rows -> 1 summary metric per bucket)
+                                         |
+          +------------------------------+------------------------------+
+
+          |                              |                              |
+          v                              v                              v
+  [1. CORE MATH AGGREGATES]     [2. COLLECTION & STATS]        [3. GROUPING & FILTERING]
+  ├── COUNT(*)  (All rows)      ├── STRING_AGG(col, ',')       ├── WHERE (Pre-group filter)
+  ├── COUNT(col)(Non-NULLs)     ├── ARRAY_AGG(col)             ├── GROUP BY (Bucket keys)
+  ├── COUNT(DISTINCT col)       ├── JSON_AGG(col)              ├── FILTER (WHERE ...)
+  ├── SUM(col)                  └── PERCENTILE_CONT(0.5)       └── HAVING (Post-group filter)
+  ├── AVG(col)                        (Exact Median)                    |
+  └── MIN(col) / MAX(col)                                               v
+                                                               [4. MULTI-LEVEL ROLLUPS]
+                                                               ├── ROLLUP (Top-down subtotals)
+                                                               ├── CUBE (All combinations)
+                                                               └── GROUPING SETS (Custom buckets)
+====================================================================================================
+Use code with caution.
+
+🔄 How the SQL Engine Executes Aggregations (Step-by-Step Pipeline)
+
+
+ASCII
+  [Raw Table Rows] 
+         │
+         ▼
+  [1. WHERE] ---------> Drops individual rows BEFORE grouping (Cannot use SUM/COUNT here!)
+         │
+         ▼
+  [2. GROUP BY] ------> Sorts/hashes surviving rows into separate buckets (e.g., by dept_id)
+         │
+         ▼
+  [3. AGGREGATES] ----> Runs COUNT, SUM, AVG, MIN, MAX, STRING_AGG inside each bucket
+         │
+         ▼
+  [4. HAVING] --------> Drops entire summary buckets AFTER aggregation (e.g., HAVING SUM > 10000)
+         │
+         ▼
+  [5. SELECT & ORDER]-> Formats final columns and sorts summary rows
+Use code with caution.
+
+💻 Complete Runnable Aggregate Queries & Exact Console Outputs
+
+(Using our departments, employees, and sales schema)
+
+Query 1: Core Aggregates + NULL Trap Comparison (COUNT(*) vs. COUNT(col) vs. COUNT(DISTINCT))
+
+The Rule: COUNT(*) counts every row including NULLs; COUNT(column) skips NULLs; AVG() divides only by non-NULL rows!
+sql
+SELECT 
+    COUNT(*) AS total_sales_rows,
+    COUNT(amount) AS non_null_sales,
+    COUNT(DISTINCT emp_id) AS unique_sellers,
+    SUM(amount) AS total_revenue,
+    ROUND(AVG(amount), 2) AS avg_ignoring_nulls,
+    ROUND(AVG(COALESCE(amount, 0)), 2) AS avg_counting_null_as_zero,
+    MIN(amount) AS smallest_sale,
+    MAX(amount) AS largest_sale
+FROM sales;
+Use code with caution.
+
+🖥️ Exact Console Output
+
+Show Code
+Download diagram SVG
+
+
+ASCII
+total_sales_rows | non_null_sales | unique_sellers | total_revenue | avg_ignoring_nulls | avg_counting_null_as_zero | smallest_sale | largest_sale
+-----------------+----------------+----------------+---------------+--------------------+---------------------------+---------------+-------------
+5                | 4              | 3              | 23000.00      | 5750.00            | 4600.00                   | 4000.00       | 8000.00
+Use code with caution.
+
+Query 2: Conditional Aggregation (FILTER (WHERE ...) vs. CASE WHEN) + STRING_AGG
+
+The Rule: Instead of running 3 separate queries for different tiers, pivot metrics into columns in a single table scan using FILTER (WHERE ...) (PostgreSQL/SQLite) or SUM(CASE WHEN ...) (universal SQL).
+sql
+SELECT 
+    d.dept_name,
+    COUNT(e.emp_id) AS headcount,
+    COUNT(e.emp_id) FILTER (WHERE e.salary >= 120000) AS senior_count,
+    SUM(CASE WHEN e.salary < 120000 THEN e.salary ELSE 0 END) AS junior_payroll,
+    STRING_AGG(e.name, ', ' ORDER BY e.salary DESC) AS team_roster
+FROM departments d
+LEFT JOIN employees e ON d.dept_id = e.dept_id
+GROUP BY d.dept_name
+HAVING COUNT(e.emp_id) > 0
+ORDER BY headcount DESC;
+Use code with caution.
+
+🖥️ Exact Console Output
+
+text
+dept_name | headcount | senior_count | junior_payroll | team_roster
+----------+-----------+--------------+----------------+---------------------------
+AI        | 2         | 2            | 0              | Arjun (CEO), Meera (VP)
+Data      | 2         | 1            | 95000          | Rohan (Lead), Priya (Dev)
+Use code with caution.
+
+Query 3: Hierarchical Multi-Level Aggregations (ROLLUP, CUBE, GROUPING SETS)
+
+The Rule: GROUP BY ROLLUP(A, B) generates hierarchical subtotals from right to left: (A, B) → (A) → () (Grand Total).
+sql
+SELECT 
+    COALESCE(d.dept_name, '=== GRAND TOTAL ===') AS department,
+    COALESCE(e.status, 'Dept Subtotal') AS status,
+    COUNT(e.emp_id) AS emp_count,
+    SUM(e.salary) AS total_salary,
+    ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY e.salary)::NUMERIC, 0) AS median_salary
+FROM employees e
+JOIN departments d ON e.dept_id = d.dept_id
+GROUP BY ROLLUP(d.dept_name, e.status)
+ORDER BY d.dept_name NULLS LAST, e.status NULLS LAST;
+Use code with caution.
+
+🖥️ Exact Console Output
+
+text
+department          | status        | emp_count | total_salary | median_salary
+--------------------+---------------+-----------+--------------+--------------
+AI                  | Active        | 2         | 350000       | 175000
+AI                  | Dept Subtotal | 2         | 350000       | 175000
+Data                | Active        | 1         | 125000       | 125000
+Data                | Senior        | 1         | 95000        | 95000
+Data                | Dept Subtotal | 2         | 220000       | 110000
+=== GRAND TOTAL === | Dept Subtotal | 4         | 570000       | 137500
+Use code with caution.
+
+Query 4: Aggregate Functions vs. Window Aggregates (GROUP BY vs. OVER())
+
+The Rule: Standard GROUP BY collapses rows; adding OVER (PARTITION BY ...) keeps every employee row intact while showing each person's share of their department's total budget.
+sql
+SELECT 
+    e.name,
+    d.dept_name,
+    e.salary,
+    SUM(e.salary) OVER (PARTITION BY e.dept_id) AS dept_total_budget,
+    ROUND(100.0 * e.salary / SUM(e.salary) OVER (PARTITION BY e.dept_id), 1) AS pct_of_dept_budget
+FROM employees e
+JOIN departments d ON e.dept_id = d.dept_id
+ORDER BY d.dept_name, e.salary DESC;
+Use code with caution.
+
+🖥️ Exact Console Output
+
+text
+name         | dept_name | salary | dept_total_budget | pct_of_dept_budget
+-------------+-----------+--------+-------------------+-------------------
+Arjun (CEO)  | AI        | 200000 | 350000            | 57.1
+Meera (VP)   | AI        | 150000 | 350000            | 42.9
+Rohan (Lead) | Data      | 125000 | 220000            | 56.8
+Priya (Dev)  | Data      | 95000  | 220000            | 43.2
+
+
+
+ASCII
+====================================================================================================
+                           THE COMPLETE SQL HIERARCHY & ARCHITECTURE
+====================================================================================================
+
+                                        [ SQL ENGINE ]
+                                               │
+        ┌──────────────────────┬───────────────┴───────────────┬──────────────────────┐
+        ▼                      ▼                               ▼                      ▼
+  [1. DDL & SCHEMA]      [2. DML & ACID]                 [3. DQL & LOGIC]       [4. ANALYTICS & SCALE]
+  (Structure/Rules)      (Data/Safety)                   (Query/Combine)        (Windows/Trees/Speed)
+        │                      │                               │                      │
+        ├─► Tables             ├─► Mutations                   ├─► Execution Order    ├─► Subqueries & CTEs
+        │   ├─ CREATE          │   ├─ INSERT ... VALUES        │   ├─ 1. FROM / JOIN  │   ├─ Scalar / Correlated
+        │   ├─ ALTER           │   ├─ UPDATE ... SET           │   ├─ 2. WHERE        │   ├─ WITH (Standard CTE)
+        │   ├─ TRUNCATE        │   ├─ DELETE                   │   ├─ 3. GROUP BY     │   └─ WITH RECURSIVE (Trees)
+        │   └─ DROP            │   └─ UPSERT (ON CONFLICT)     │   ├─ 4. HAVING       │
+        │                      │                               │   ├─ 5. WINDOW       ├─► Window Functions
+        ├─► Constraints        ├─► TCL (Transactions)          │   ├─ 6. SELECT       │   ├─ RANK / DENSE_RANK
+        │   ├─ PRIMARY KEY     │   ├─ BEGIN                    │   ├─ 7. DISTINCT     │   ├─ ROW_NUMBER
+        │   ├─ FOREIGN KEY     │   ├─ SAVEPOINT                │   ├─ 8. ORDER BY     │   ├─ LAG / LEAD
+        │   ├─ UNIQUE          │   ├─ ROLLBACK                 │   └─ 9. LIMIT        │   └─ SUM/AVG OVER (...)
+        │   ├─ NOT NULL        │   └─ COMMIT                   │                      │
+        │   ├─ CHECK           │                               ├─► Operators          ├─► Aggregate Hierarchy
+        │   └─ DEFAULT         └─► DCL (Security)              │   ├─ AND / OR / NOT  │   ├─ COUNT / SUM / AVG
+        │                          ├─ GRANT                    │   ├─ IN / BETWEEN    │   ├─ MIN / MAX / STRING_AGG
+        └─► Performance            └─ REVOKE                   │   ├─ LIKE (% / _)    │   ├─ FILTER (WHERE ...)
+            ├─ B-Tree Index                                    │   ├─ IS NULL         │   └─ ROLLUP / CUBE
+            ├─ Partial Index                                   │   └─ CASE WHEN       │
+            └─ Covering Index                                  │                      └─► Query Tuning
+                                                               └─► Joins & Sets           ├─ EXPLAIN ANALYZE
+                                                                   ├─ INNER / LEFT        ├─ Index Scan vs Seq Scan
+                                                                   ├─ RIGHT / FULL        └─ MVCC & Row Locks
+                                                                   ├─ SELF JOIN
+                                                                   └─ UNION / UNION ALL
+====================================================================================================
+Use code with caution.
+
+💻 Complete Hierarchical .sql Script (Copy-Paste & Run in PostgreSQL)
+
+sql
+/* =================================================================================================
+   MASTER SQL HIERARCHY SCRIPT — FROM BLANK DATABASE TO RECURSIVE TREES & PERFORMANCE TUNING
+   ================================================================================================= */
+
+-- =================================================================================================
+-- BRANCH 1: DDL & CONSTRAINTS (Building the Hierarchy Foundation)
+-- =================================================================================================
+DROP TABLE IF EXISTS sales, employees, departments, temp_audit CASCADE;
+
+CREATE TABLE departments (
+    dept_id   INT PRIMARY KEY,                                  -- PRIMARY KEY
+    dept_name VARCHAR(50) UNIQUE NOT NULL                       -- UNIQUE + NOT NULL
+);
+
+CREATE TABLE employees (
+    emp_id     INT PRIMARY KEY,
+    name       VARCHAR(50) NOT NULL,
+    email      VARCHAR(100) UNIQUE,
+    dept_id    INT REFERENCES departments(dept_id),             -- FOREIGN KEY (Relational Link)
+    manager_id INT REFERENCES employees(emp_id),                -- SELF-REFERENCING FK (Tree Hierarchy)
+    salary     INT CHECK (salary > 0),                          -- CHECK Constraint
+    status     VARCHAR(20) DEFAULT 'Active'                     -- DEFAULT Constraint
+);
+
+CREATE TABLE sales (
+    sale_id   INT PRIMARY KEY,
+    emp_id    INT REFERENCES employees(emp_id) ON DELETE CASCADE,
+    amount    DECIMAL(10, 2),
+    sale_date DATE NOT NULL
+);
+
+-- Indexes (B-Tree Composite + Partial Index)
+CREATE INDEX idx_sales_emp_date ON sales(emp_id, sale_date);
+CREATE INDEX idx_high_sales     ON sales(emp_id) WHERE amount > 5000;
+
+-- Schema Evolution & Cleanup (ALTER, TRUNCATE, DROP)
+CREATE TABLE temp_audit (id INT);
+ALTER TABLE temp_audit ADD COLUMN logged_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
+ALTER TABLE temp_audit DROP COLUMN logged_at;
+TRUNCATE TABLE temp_audit;                                      -- Clears data, keeps structure
+DROP TABLE temp_audit;                                          -- Deletes table permanently
+
+
+-- =================================================================================================
+-- BRANCH 2: DML, DCL & TCL (Mutating Data, Permissions & ACID Transactions)
+-- =================================================================================================
+INSERT INTO departments VALUES (10, 'AI'), (20, 'Data'), (30, 'Sales');
+
+INSERT INTO employees (emp_id, name, email, dept_id, manager_id, salary) VALUES
+    (1, 'Arjun (CEO)',  'arjun@co.com', 10,   NULL, 200000),
+    (2, 'Meera (VP)',   'meera@co.com', 10,   1,    150000),
+    (3, 'Rohan (Lead)', 'rohan@co.com', 20,   2,    120000),
+    (4, 'Priya (Dev)',  'priya@co.com', 20,   3,     90000),
+    (5, 'Vikram (Dev)', NULL,           NULL, 2,     75000);
+
+INSERT INTO sales VALUES
+    (101, 2, 6000.00, '2026-12-01'),
+    (102, 3, 5000.00, '2026-12-05'),
+    (103, 3, 8000.00, '2026-12-12'),
+    (104, 4, 4000.00, '2026-12-15'),
+    (105, 4, NULL,    '2026-12-20');
+
+-- UPDATE, DELETE & UPSERT (ON CONFLICT)
+UPDATE employees SET salary = 95000, status = 'Senior' WHERE emp_id = 4;
+DELETE FROM sales WHERE sale_id = 105;
+
+INSERT INTO departments (dept_id, dept_name)
+VALUES (30, 'Enterprise Sales')
+ON CONFLICT (dept_id) DO UPDATE SET dept_name = EXCLUDED.dept_name;
+
+-- TCL: ACID Transaction with Savepoint & Partial Rollback
+BEGIN;
+    UPDATE employees SET salary = 125000 WHERE emp_id = 3;
+    SAVEPOINT sp_rohan_raise;
+    UPDATE employees SET salary = 999999 WHERE emp_id = 5;      -- Accidental update
+    ROLLBACK TO SAVEPOINT sp_rohan_raise;                       -- Reverts only the mistake
+COMMIT;
+
+-- DCL: Permissions (Uncomment in multi-user environments)
+-- GRANT SELECT, INSERT ON sales TO analyst_role;
+-- REVOKE INSERT ON sales FROM analyst_role;
+
+
+-- =================================================================================================
+-- BRANCH 3: DQL, OPERATORS, JOINS & SET OPERATIONS (Querying & Combining Tables)
+-- =================================================================================================
+-- 3A. Filtering, NULL Handling, Conditional Logic & Pagination
+SELECT DISTINCT
+    emp_id,
+    name,
+    salary,
+    COALESCE(email, 'no-email@co.com') AS contact,
+    CASE 
+        WHEN salary >= 150000 THEN 'Executive'
+        WHEN salary >= 100000 THEN 'Lead'
+        ELSE 'Developer'
+    END AS band
+FROM employees
+WHERE dept_id IN (10, 20)
+  AND salary BETWEEN 90000 AND 200000
+  AND (name LIKE '%(VP)%' OR name NOT LIKE '%CEO%')
+  AND email IS NOT NULL
+ORDER BY salary DESC
+LIMIT 4;
+
+-- 3B. Multi-Table Joins (Self-Join + Left Join + Full Outer Join) & Set Operators
+SELECT 
+    e.name AS employee,
+    COALESCE(m.name, 'Root') AS manager,
+    COALESCE(d.dept_name, 'Unassigned') AS department
+FROM employees e
+LEFT JOIN employees m   ON e.manager_id = m.emp_id
+LEFT JOIN departments d ON e.dept_id = d.dept_id;
+
+SELECT e.name, d.dept_name
+FROM employees e
+FULL OUTER JOIN departments d ON e.dept_id = d.dept_id;
+
+SELECT name FROM employees WHERE dept_id = 10
+UNION ALL                                                       -- UNION deduplicates; UNION ALL keeps all
+SELECT name FROM employees WHERE salary >= 150000;
+
+
+-- =================================================================================================
+-- BRANCH 4: AGGREGATE HIERARCHY, WINDOW FUNCTIONS, RECURSIVE TREES & TUNING
+-- =================================================================================================
+-- 4A. Hierarchical Rollup Aggregations (Department Subtotals + Grand Total)
+SELECT 
+    COALESCE(d.dept_name, '=== GRAND TOTAL ===') AS department,
+    COUNT(e.emp_id) AS headcount,
+    COUNT(e.emp_id) FILTER (WHERE e.salary >= 120000) AS senior_count,
+    COALESCE(SUM(e.salary), 0) AS total_payroll,
+    STRING_AGG(e.name, ', ' ORDER BY e.salary DESC) AS roster
+FROM departments d
+LEFT JOIN employees e ON d.dept_id = e.dept_id
+GROUP BY ROLLUP(d.dept_name)
+HAVING COUNT(e.emp_id) > 0
+ORDER BY total_payroll DESC;
+
+-- 4B. Correlated Subquery + Window Functions (Rank, Lag, Running Total)
+WITH sales_analytics AS (
+    SELECT 
+        e.name,
+        s.sale_date,
+        s.amount,
+        DENSE_RANK() OVER (PARTITION BY s.emp_id ORDER BY s.amount DESC) AS rank_in_emp,
+        LAG(s.amount) OVER (PARTITION BY s.emp_id ORDER BY s.sale_date) AS prev_sale,
+        SUM(s.amount) OVER (PARTITION BY s.emp_id ORDER BY s.sale_date) AS running_total
+    FROM sales s
+    JOIN employees e ON s.emp_id = e.emp_id
+)
+SELECT * FROM sales_analytics;
+
+-- 4C. Recursive CTE (Org Chart Tree & Breadcrumb Path)
+WITH RECURSIVE org_tree AS (
+    SELECT emp_id, name, manager_id, 1 AS level, CAST(name AS VARCHAR(300)) AS breadcrumb
+    FROM employees
+    WHERE manager_id IS NULL
+    UNION ALL
+    SELECT e.emp_id, e.name, e.manager_id, ot.level + 1, CAST(ot.breadcrumb || ' -> ' || e.name AS VARCHAR(300))
+    FROM employees e
+    JOIN org_tree ot ON e.manager_id = ot.emp_id
+)
+SELECT level, breadcrumb FROM org_tree ORDER BY breadcrumb;
+
+-- 4D. Execution Plan & Index Verification
+EXPLAIN ANALYZE
+SELECT * FROM sales WHERE emp_id = 3 AND sale_date >= '2026-12-01';
+
+
+
+
+
+
+1. Database Normalization Flow (0NF → 1NF → 2NF → 3NF)
+
+text
+====================================================================================================
+                      DATABASE NORMALIZATION FLOW (0NF -> 1NF -> 2NF -> 3NF)
+====================================================================================================
+
+  [UNNORMALIZED TABLE (0NF)]  ---> Dirty spreadsheet with repeating groups & duplicate data
+  +----------+--------+-------------------+-----------------+-------------+--------+
+
+  | order_id | user   | items             | city            | item_price  | qty    |
+  +----------+--------+-------------------+-----------------+-------------+--------+
+
+  | 101      | Rohan  | Laptop, Mouse     | Hyderabad       | 50000, 1000 | 1, 2   |
+  +----------+--------+-------------------+-----------------+-------------+--------+
+                                         │
+                        STEP 1: 1NF (Atomic Values)
+                        - Split comma-separated lists into separate rows
+                        - Define a Primary Key: Composite PK (order_id, item)
+                                         │
+                                         ▼
+  [FIRST NORMAL FORM (1NF)]
+  +----------+--------+--------+-----------+------------+-----+
+
+  | order_id | user   | item   | city      | item_price | qty |  <-- PK: (order_id, item)
+  +----------+--------+--------+-----------+------------+-----+
+
+  | 101      | Rohan  | Laptop | Hyderabad | 50000      | 1   |
+  | 101      | Rohan  | Mouse  | Hyderabad | 1000       | 2   |
+  +----------+--------+--------+-----------+------------+-----+
+                                         │
+                        STEP 2: 2NF (No Partial Dependencies)
+                        - Remove columns depending on only HALF of the Composite PK
+                        - Move `user` & `city` out to an `orders` table (depends only on `order_id`)
+                                         │
+                                         ▼
+  [SECOND NORMAL FORM (2NF)]
+  orders (order_id PK, user_id, user_name, city)      order_items (order_id FK, item PK, price, qty)
+  +----------+---------+-----------+-----------+      +----------+--------+-------+-----+
+
+  | order_id | user_id | user_name | city      |      | order_id | item   | price | qty |
+  +----------+---------+-----------+-----------+      +----------+--------+-------+-----+
+
+  | 101      | 1       | Rohan     | Hyderabad |      | 101      | Laptop | 50000 | 1   |
+  +----------+---------+-----------+-----------+      | 101      | Mouse  | 1000  | 2   |
+                                                      +----------+--------+-------+-----+
+                                         │
+                        STEP 3: 3NF (No Transitive Dependencies)
+                        - `city` depends on `user_id`, NOT `order_id` (Order -> User -> City)
+                        - Split `users` into its own table connected via Foreign Key (FK)
+                                         │
+                                         ▼
+  [THIRD NORMAL FORM (3NF) — PRODUCTION READY!]
+  users (user_id PK, name, city)   --->   orders (order_id PK, user_id FK)   --->   order_items (...)
+  +---------+-------+-----------+         +----------+---------+                    +----------+--------+
+
+  | user_id | name  | city      |         | order_id | user_id |                    | order_id | item   |
+  +---------+-------+-----------+         +----------+---------+                    +----------+--------+
+
+  | 1       | Rohan | Hyderabad |         | 101      | 1       |                    | 101      | Laptop |
+  +---------+-------+-----------+         +----------+---------+                    +----------+--------+
+====================================================================================================
+Use code with caution.
+
+2. SQL Aggregation Pipeline & Grouping Hierarchy Diagram
+
+text
+====================================================================================================
+                    SQL AGGREGATION ENGINE: STEP-BY-STEP EXECUTION PIPELINE
+====================================================================================================
+
+  [INPUT: RAW JOINED ROWS]
+  +---------+-------+------------+--------+
+
+  | user_id | name  | status     | amount |
+  +---------+-------+------------+--------+
+
+  | 1       | Rohan | Completed  | 50000  |
+  | 1       | Rohan | Completed  | 2000   |
+  | 1       | Rohan | Cancelled  | 1500   |  <-- Dropped in Step 1 (WHERE)
+  | 2       | Priya | Completed  | 4000   |
+  | 3       | Ananya| Completed  | NULL   |  <-- Ignored by SUM/AVG/COUNT(col), kept by COUNT(*)
+  +---------+-------+------------+--------+
+                      │
+                      ▼
+  [STEP 1: WHERE CLAUSE (Pre-Group Bouncer)] ---> WHERE status = 'Completed'
+  Filters individual raw rows BEFORE buckets are created.
+                      │
+                      ▼
+  [STEP 2: GROUP BY (Bucket Splitter)] ---------> GROUP BY user_id, name
+  +-----------------------------------+   +-------------------------------+   +----------------------+
+
+  | BUCKET 1: (1, Rohan)              |   | BUCKET 2: (2, Priya)          |   | BUCKET 3: (3, Ananya)|
+  | Rows: [50000, 2000]               |   | Rows: [4000]                  |   | Rows: [NULL]         |
+  +-----------------------------------+   +-------------------------------+   +----------------------+
+                      │                                   │                               │
+                      ▼                                   ▼                               ▼
+  [STEP 3: AGGREGATE FUNCTIONS (Bucket Collapsers)]
+  ├── COUNT(*)       -> 2                 ├── COUNT(*)       -> 1             ├── COUNT(*)       -> 1
+  ├── COUNT(amount)  -> 2                 ├── COUNT(amount)  -> 1             ├── COUNT(amount)  -> 0
+  ├── SUM(amount)    -> 52000             ├── SUM(amount)    -> 4000          ├── SUM(amount)    -> NULL
+  ├── AVG(amount)    -> 26000             ├── AVG(amount)    -> 4000          ├── AVG(amount)    -> NULL
+  └── STRING_AGG     -> '50000, 2000'     └── STRING_AGG     -> '4000'        └── STRING_AGG     -> NULL
+                      │                                   │                               │
+                      └───────────────────────────────────┼───────────────────────────────┘
+                                                          ▼
+  [STEP 4: HAVING CLAUSE (Post-Group Inspector)] ---> HAVING COALESCE(SUM(amount), 0) >= 4000
+  Drops entire summary buckets (Bucket 3: Ananya is dropped here!).
+                                                          │
+                                                          ▼
+  [STEP 5: ROLLUP / CUBE / WINDOW OVER() (Multi-Level Hierarchy)]
+  ├── Standard GROUP BY Output:  [Rohan: 52000], [Priya: 4000]
+  ├── ROLLUP(name) Output:       [Rohan: 52000], [Priya: 4000], [GRAND TOTAL: 56000]
+  └── Window SUM() OVER():       Keeps all original rows intact + attaches 56000 to every row!
+====================================================================================================
+Use code with caution.
+
+3. Quick Visual Cheat Sheet: Normalization vs. Aggregation (Two Sides of SQL)
+
+text
+====================================================================================================
+             NORMALIZATION (SPLITTING DATA)   vs.   AGGREGATION (ROLLING UP DATA)
+====================================================================================================
+
+  GOAL: Eliminate duplicate storage & anomalies     GOAL: Summarize raw rows into business KPIs
+  DIRECTION: 1 Giant Table  --->  N Clean Tables    DIRECTION: N Raw Rows  --->  1 Summary Row/Group
+  USED IN: OLTP Schemas (PostgreSQL / MySQL)        USED IN: OLAP Analytics, Dashboards & ML Features
+  KEY TOOLS: PK, FK, 1NF -> 2NF -> 3NF              KEY TOOLS: GROUP BY, HAVING, SUM/COUNT, ROLLUP
+====================================================================================================
+
+
+1. All 6 SQL JOIN Types (Visual Row-Matching Diagram)
+
+text
+====================================================================================================
+                     ALL 6 SQL JOIN TYPES: VISUAL ROW-MATCHING ENGINE
+====================================================================================================
+
+  [LEFT TABLE: employees]                        [RIGHT TABLE: departments]
+  +--------+--------+---------+                  +---------+-----------+
+
+  | emp_id | name   | dept_id |                  | dept_id | dept_name |
+  +--------+--------+---------+                  +---------+-----------+
+
+  | 1      | Arjun  | 10      | <==== MATCH ===> | 10      | AI        |
+  | 2      | Rohan  | 20      | <==== MATCH ===> | 20      | Data      |
+  | 3      | Vikram | NULL    | <--- NO MATCH    | 30      | Sales     | <--- NO MATCH
+  +--------+--------+---------+                  +---------+-----------+
+
+  --------------------------------------------------------------------------------------------------
+  1. INNER JOIN (Only matching pairs in BOTH tables)
+     Result: [Arjun, AI], [Rohan, Data]                         --> Drops Vikram & Sales
+
+  2. LEFT JOIN (All LEFT rows + matched RIGHT rows, else NULL)
+     Result: [Arjun, AI], [Rohan, Data], [Vikram, NULL]         --> Keeps Vikram, drops Sales
+
+  3. RIGHT JOIN (All RIGHT rows + matched LEFT rows, else NULL)
+     Result: [Arjun, AI], [Rohan, Data], [NULL, Sales]          --> Drops Vikram, keeps Sales
+
+  4. FULL OUTER JOIN (All rows from BOTH tables, unmatched = NULL)
+     Result: [Arjun, AI], [Rohan, Data], [Vikram, NULL], [NULL, Sales]
+
+  5. CROSS JOIN (Cartesian Product: Every Left row x Every Right row = 3 x 3 = 9 rows)
+     Result: [Arjun, AI], [Arjun, Data], [Arjun, Sales], [Rohan, AI]...
+
+  6. SELF JOIN (Table joined to itself using two aliases: e.manager_id = m.emp_id)
+     [e: Rohan (manager_id: 1)]  ====>  [m: Arjun (emp_id: 1)]  --> Output: Rohan reports to Arjun
+====================================================================================================
+Use code with caution.
+
+2. B-Tree Index vs. Full Table Scan (How Disk Lookups Work)
+
+text
+====================================================================================================
+                  QUERY PERFORMANCE: FULL TABLE SCAN vs. B-TREE INDEX SCAN
+====================================================================================================
+
+  QUERY: SELECT * FROM sales WHERE emp_id = 305;   (Table has 10,000,000 rows)
+
+  [PATH A: NO INDEX -> SEQUENTIAL SCAN (O(N) - Slow!)]
+  Reads every single 8KB data page from disk sequentially until the end of the table:
+  [Page 1: IDs 1..100] ---> [Page 2: IDs 101..200] ---> [Page 3: IDs 201..300] ---> [Page 4: ID 305!]
+  Result: Scans 100,000 pages (~12 seconds)
+
+  --------------------------------------------------------------------------------------------------
+
+  [PATH B: WITH B-TREE INDEX -> INDEX SCAN (O(log N) - Instant!)]
+  Database jumps down a sorted 3-level tree in 3 hops:
+
+                         [ROOT NODE: Keys 1 .. 10,000,000]
+                                  /             \
+                (emp_id <= 500,000)             (emp_id > 500,000)
+                        /                                 \
+                       v                                   v
+         [BRANCH NODE: 1 .. 500,000]               [BRANCH NODE: 500,001 .. 10M]
+               /            \
+      (1 .. 1,000)      (1,001 .. 500,000)
+          /
+         v
+  [LEAF NODE: Sorted Keys + Physical Row Pointers (CTID)]
+  +-------------------------------------------------------+
+
+  | ... | emp_id: 304 -> (Page 4, Row 12) |               |
+  |     | emp_id: 305 -> (Page 4, Row 13) | ===+          |
+  +--------------------------------------------+----------+
+                                               |
+                                               v  (Direct Jump to Disk Page 4!)
+                                      [HEAP PAGE 4, ROW 13]
+                                      sale_id: 991 | emp_id: 305 | amount: 8000
+  Result: Reads only 4 pages total (~0.04 ms — 300,000x faster!)
+====================================================================================================
+Use code with caution.
+
+3. Window Functions (PARTITION BY & Sliding Frames Diagram)
+
+text
+====================================================================================================
+              WINDOW FUNCTIONS: PARTITION BY, ORDER BY & SLIDING FRAME VISUALIZER
+====================================================================================================
+
+  QUERY:
+  SELECT name, sale_date, amount,
+         DENSE_RANK() OVER (PARTITION BY name ORDER BY amount DESC) AS rnk,
+         LAG(amount)  OVER (PARTITION BY name ORDER BY sale_date)   AS prev_sale,
+         SUM(amount)  OVER (PARTITION BY name ORDER BY sale_date
+                            ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS moving_2_sum
+  FROM sales;
+
+  [STEP 1: PARTITION BY name] ---> Splits table into independent windows WITHOUT collapsing rows!
+  +-----------------------------------------------------------------------------------------------+
+
+  | PARTITION 1: Rohan (Ordered by sale_date)                                                     |
+  |                                                                                               |
+  |  Row 1 (Dec 01): amount = 2000  | rnk = 3 | prev_sale = NULL | Frame: [2000]        -> 2000   |
+  |  Row 2 (Dec 10): amount = 5000  | rnk = 1 | prev_sale = 2000 | Frame: [2000, 5000]  -> 7000   |
+  |  Row 3 (Dec 20): amount = 3000  | rnk = 2 | prev_sale = 5000 | Frame: [5000, 3000]  -> 8000   |
+  +-----------------------------------------------------------------------------------------------+
+                                                 │
+                                    (Resets completely for next partition!)
+                                                 ▼
+  +-----------------------------------------------------------------------------------------------+
+
+  | PARTITION 2: Priya (Ordered by sale_date)                                                     |
+  |                                                                                               |
+  |  Row 4 (Dec 05): amount = 4000  | rnk = 1 | prev_sale = NULL | Frame: [4000]        -> 4000   |
+  |  Row 5 (Dec 15): amount = 4000  | rnk = 1 | prev_sale = 4000 | Frame: [4000, 4000]  -> 8000   |
+  +-----------------------------------------------------------------------------------------------+
+
+  KEY MEMORY TRICK:
+  - GROUP BY:       N rows go in  --->  1 summary row comes out (collapses rows)
+  - WINDOW OVER():  N rows go in  --->  N rows come out (attaches group/sliding stats to each row)
+====================================================================================================
+
+ASCII
+====================================================================================================
+                  ACID TRANSACTIONS & WRITE-AHEAD LOGGING (WAL) LIFECYCLE
+====================================================================================================
+
+  [TRANSACTION START: BEGIN;]
+  Scenario: Transfer ₹2,000 from Rohan (Balance: 5,000) to Priya (Balance: 1,000)
+          │
+          ▼
+  [STEP 1: APPEND TO WAL (Disk Sequential Log)]  ---> Guarantees DURABILITY
+  WAL Record #101: TX_42 | UPDATE Rohan: 5000 -> 3000
+  WAL Record #102: TX_42 | UPDATE Priya: 1000 -> 3000
+          │
+          ▼
+  [STEP 2: CHECK CONSTRAINTS] -------------------> Guarantees CONSISTENCY
+  Does Rohan's new balance (3,000) violate `CHECK (balance >= 0)`?  [NO -> Safe to proceed]
+          │
+          ├───────────────────────────┐
+          │ (Power Crash / Error!)    │ (All Steps Succeed)
+          ▼                           ▼
+  [ROLLBACK / CRASH RECOVERY]   [STEP 3: COMMIT RECORD TO WAL] ---> Guarantees ATOMICITY
+  Engine reads WAL backwards    WAL Record #103: TX_42 | COMMIT
+  and undoes TX_42 completely.  Data pages in RAM are now marked valid & visible to other users!
+  Rohan stays at 5,000.         Rohan = 3,000 | Priya = 3,000
+====================================================================================================
+Use code with caution.
+
+2. MVCC (Multi-Version Concurrency Control) & Concurrency Anomalies
+
+text
+====================================================================================================
+              HOW MVCC & ISOLATION LEVELS PREVENT CONCURRENCY BUGS
+====================================================================================================
+
+  [HOW POSTGRESQL MVCC WORKS: Readers Never Block Writers!]
+  Instead of overwriting a row in-place, PostgreSQL creates a new row version tagged with TX IDs:
+
+  [Row Version 1: balance = 5000 | xmin = TX_10 | xmax = TX_42]  <-- Old snapshot (Read by TX_41)
+  [Row Version 2: balance = 3000 | xmin = TX_42 | xmax = NULL ]  <-- New committed version (TX_43+)
+
+  --------------------------------------------------------------------------------------------------
+  THE 3 CONCURRENCY ANOMALIES (AND HOW ISOLATION LEVELS BLOCK THEM)
+  --------------------------------------------------------------------------------------------------
+
+  1. DIRTY READ (Reading uncommitted data that later rolls back)
+     TX_A: UPDATE balance = 0 (Not committed yet)
+     TX_B: SELECT balance ---> Reads 0!
+     TX_A: ROLLBACK!      ---> TX_B acted on fake data!
+     [Blocked by: Read Committed, Repeatable Read, Serializable]
+
+  2. NON-REPEATABLE READ (Same row read twice in 1 transaction gives 2 different values)
+     TX_A: SELECT balance ---> Reads 5,000
+     TX_B: UPDATE balance = 3,000; COMMIT;
+     TX_A: SELECT balance ---> Reads 3,000 (Changed mid-transaction!)
+     [Blocked by: Repeatable Read, Serializable]
+
+  3. PHANTOM READ (Same range query run twice returns new rows inserted by another user)
+     TX_A: SELECT COUNT(*) FROM orders WHERE amount > 1000  ---> Returns 5 rows
+     TX_B: INSERT INTO orders (amount) VALUES (9000); COMMIT;
+     TX_A: SELECT COUNT(*) FROM orders WHERE amount > 1000  ---> Returns 6 rows (A phantom appeared!)
+     [Blocked by: Serializable (and PostgreSQL Repeatable Read)]
+====================================================================================================
+Use code with caution.
+
+
+
+3. Deadlock Visualizer & How to Prevent It
+
+Hide Code
+Download diagram SVG
+ASCII
+====================================================================================================
+                       DEADLOCK SCENARIO & PREVENTION RULE
+====================================================================================================
+
+  [TRANSACTION A]                                  [TRANSACTION B]
+  1. Locks Row 1 (Rohan)                           1. Locks Row 2 (Priya)
+  2. Tries to lock Row 2 (Priya) ---> WAITS...     2. Tries to lock Row 1 (Rohan) ---> WAITS...
+                  \                                                /
+                   +-------------> [ CIRCULAR WAIT! ] <-----------+
+                                           │
+                                           ▼
+                       Database Deadlock Detector kills TX_B after 1s
+                       (`ERROR: deadlock detected` -> App retries TX_B)
+
+  GOLDEN PREVENTION RULE: Always lock/update rows in a consistent primary key order (ORDER BY id)!
+====================================================================================================
+Use code with caution.
