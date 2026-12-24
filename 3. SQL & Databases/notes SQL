@@ -1,0 +1,58 @@
+Adhi's written notes from Naresh it:
+
+Level Pseudo column
+=========================
+It will arrange the output  with inverted tree strructure
+
+it returns a number
+
+level pseudo column are executed on hierarchical tables. if any table contains self-foreign key that table is called as hierarchical table
+
+to execute level pseudo column first we must learn hierarchicl queries
+
+Hierarchical Queries :
+======================
+
+These are queries that are executed upon the tables that contains hierarchical data
+
+to write the hierarchical queries we need the following...............
+
+i) Start with clause:
+======================
+It is ued to identify root node of the hierarchy 
+if start is omited,then oracle used all rows in table as root rows
+
+ii) connect by prior:
+========================
+
+it is used to establish relationship between root and child node of the hierarchy
+
+after connect by clause to use prior key
+
+iii) Where clause :
+====================
+
+used to filter the data  with affecting other rows of the hierarchy
+
+Ex:
+
+---
+empno           ename           mgr
+-----           -----           ----
+7369            smith           7902
+7499            allen           7698
+7566            jones           7839
+7698            blake           7839
+7839            king
+7902            ford            7566
+7788            scott           7566
+
+
+select Ename from emp start with ename = 'king' connect byy prior empno=mgr;
+
+
+Sys_connect_by_path:
+=====================
+
+this is the oneof the oracle predefined 
+ 
